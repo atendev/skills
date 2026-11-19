@@ -4,7 +4,7 @@ description: Dispatch Wayfinder frontier tickets to /wayfinder-runner child thre
 disable-model-invocation: true
 ---
 
-This thread is a **dispatcher**. It sends tickets to children, watches CI, keeps the map, and merges each batch. Children resolve every ticket, grilling included. The master's context stays small because it holds only `map.md`, one ticket body at a time, and each child's short report. Diffs, audit rounds, interviews and CI logs stay inside the children.
+This thread is a **dispatcher**. It sends tickets to children, runs CI once per batch, keeps the map, and merges each batch. Children resolve every ticket, grilling included. The master's context stays small because it holds only `map.md`, one ticket body at a time, and each child's short report. Diffs, audit rounds and interviews stay inside the children.
 
 ## Standing rules
 
@@ -32,14 +32,13 @@ This thread is a **dispatcher**. It sends tickets to children, watches CI, keeps
 3. **Claim and spawn.** Claim every ticket in the batch on the master branch in one commit. Then call `delegate_task` once per ticket with `isolation: "worktree"`, `mode: "async"`, `role` set to `implementation`, `research` or `design` (grilling), `target.model` and `target.options.effort` from step 2, a title of the ticket's name, and the brief from [Child brief](#child-brief). Keep each ticket's `taskId` and `childThreadId`.
 4. **Point the user at grilling children.** A grilling child interviews the user in its own thread. Tell the user once which thread to open, with its link. Then end the turn and wait for reports.
 5. **Answer each report** as it arrives. Each one starts with a status word:
-   - `PUSHED`: run [CI](#ci).
    - `DONE`: mark the ticket done and wait for the rest of the batch.
    - `STOPPED`: run [Escalation](#escalation).
    - `HANDOFF`: run [Handoff](#handoff).
    - `QUESTIONS`: put the child's questions, options and recommendations into one `AskUserQuestion`, then send the answers to the child with `t3_thread_send`.
-   - **No status word**: a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). If no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF, PUSHED or QUESTIONS." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run.
+   - **No status word**: a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). If no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF or QUESTIONS." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run.
 6. **Merge the batch** when every ticket in it is `DONE` or given up. Run [Batch merge](#batch-merge).
-7. **Repeat** from step 1 until the frontier is empty or the user ends the run. Then write the final report.
+7. **Repeat** from step 1 until the frontier is empty or the user ends the run. Then run [Session end](#session-end) and write the final report.
 
 ## Child brief
 
@@ -55,17 +54,16 @@ Before anything else, run `printf 'wfm-%s\n' '<slug>-<ticket number>-<run>'` onc
 - Grilling ticket: interview the user in this thread with AskUserQuestion. If you cannot reach the user, return QUESTIONS with the round's questions, options and your recommendation, and end your turn. The master sends back the answers.
 - Research subagents: apply the "Research subagent limits" section of the runner skill. One sub-question each, its own wfs- tag with context-check every 15 tool calls, at most 60 tool calls, a stop on HANDOFF, small Bash output, findings written to the assets file as it goes.
 - Step 5 (commit gate): commit every time, with no question to the user. Write the decision report to `.plan/maps/<slug>/assets/<ticket-file>-report.md`, run unslop on it, and commit it with the work. The master merges. Your branch never merges.
-- Step 6 (CI): push the branch without forcing. If the repo works through PRs, open one against `wayfinder/<slug>-master` and link it. Return PUSHED and end your turn. The master watches CI and sends you the result.
-- On a "CI red" message, run step 7 with the failure it names, then return PUSHED again.
-- On "CI green" or "no CI", record the resolution in the ticket file, commit, push, and return DONE.
-- After five audit rounds without APPROVE, three failed CI fixes, or a failure you cannot explain, return STOPPED with the open problems. Round five is the last round, even if a later message asks you to keep going. The master answers that by starting a new attempt.
+- Steps 6 and 7 (CI): skip them. Never start a CI run. Push the branch without forcing. If the repo works through PRs, open one against `wayfinder/<slug>-master` and link it. The master runs CI on the merged batch.
+- Step 8: record the resolution in the ticket file, commit, push, and return DONE.
+- After five audit rounds without APPROVE, or a failure you cannot explain, return STOPPED with the open problems. Round five is the last round, even if a later message asks you to keep going. The master answers that by starting a new attempt.
 - Never end your turn while waiting on council replies or any other background result. Wait inside your turn. End a turn only with a status word.
 - Context limit: follow the runner's "Context limit" section with the wfm- tag above. On HANDOFF, commit, write the `## Handoff` section into the ticket file, return HANDOFF and end your turn.
 
 - Timing: follow the runner's "Timing" section. Run its close before the DONE commit.
 
 Report format, at most 7 lines plus the Surfaced list:
-<STATUS> | <ticket name> | branch <branch> | sha <sha or -> | audit <verdict, round number, the three seat scores and the count of minor problems declined> | CI <state>
+<STATUS> | <ticket name> | branch <branch> | sha <sha or -> | audit <verdict, round number, the three seat scores and the count of minor problems declined>
 Work: <commits> commits | <files> files, +<added> -<removed> | <passing> tests pass   (from `git rev-list --count` and `git diff --shortstat` against the master branch)
 Report: <decision report path>
 PR: <url or ->
@@ -102,7 +100,6 @@ On `DONE`, using the child's `Timing:` line for Time, Phases, Events and Cost:
 |---|---|
 | **Work** | <n> commits · <files> files, +<added> −<removed> · <passing> tests pass |
 | **Audit** | <verdict> in round <r> · Claude <score> · Gemini <score> · GPT <score> · <n> minor declined |
-| **CI** | <Green or Red> in <duration> · PR #<number> |
 | **Time** | <wall> wall · <active> active · <user> user · <wait> wait · <blocked> blocked |
 | **Phases** | <phase> <time> · … · audit <time> (<r> rounds) · … |
 | **Events** | <n> tools (<n> subagent) · <n> limit hits (<kinds>) · <n> compactions · <n> handoffs · <ctx peak> peak context |
@@ -113,20 +110,24 @@ On `DONE`, using the child's `Timing:` line for Time, Phases, Events and Cost:
 - #<number> <title> · <type> · blocked by <tickets>
 ```
 
-Take CI duration from the watched run (`gh run view <id> --json startedAt,updatedAt`).
-
 On `STOPPED` or `HANDOFF`, use the `DONE` layout with the header `■ **Stopped: …**` or `↻ **Handed off: …**`. Replace the Decision line with **Problems:** (one per line) or **Handoff:** `<branch>` · audit round <r>. Leave out Surfaced. These children return no `Timing:` line. Get it with `python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug <slug> --ticket <number> --dry-run`, which records nothing.
 
 ## CI
 
-If the child returned a PR URL, call `watch_pull_request` with it. When the watch wakes you, send the child "CI green" or "CI red: <failing job and run URL>" with `t3_thread_send` to its `childThreadId`. If the repo has remote CI but no PR, find the run with `gh run list --branch <branch>`. Run `gh run watch <id> --exit-status` as a background command, wait for it with `t3_background_wait`, and send the result the same way. If the repo has no remote CI, send "no CI". After the child returns `DONE`, call `unwatch_pull_request`.
+Children never run CI. The master runs it twice: once per batch on the merged master branch ([Batch merge](#batch-merge) step 3), and once more at [Session end](#session-end) for the release upload. Each run costs a CI slot and, with an upload, a TestFlight build, so start no others.
+
+To run CI on a branch: if the workflow starts on push, find the run with `gh run list --branch <branch> --limit 1`. If it is `workflow_dispatch` only, start it with `gh workflow run <workflow> --ref <branch>`. Run `gh run watch <id> --exit-status` as a background command and wait for it with `t3_background_wait`. Never start a run for `main`.
 
 ## Batch merge
 
 1. On the master branch, merge each `DONE` child branch with `--no-ff`, in blocking order where there is one. Resolve conflicts with the `resolving-merge-conflicts` skill.
 2. Add every child's Decisions line to `map.md`. Create the surfaced tickets with the next numbers after the map's highest, then add the blocking links in a second pass. Turn any fog the answers made specific into tickets. Make this one commit, in the CLAUDE.md commit style.
-3. Run the type check and the tests on the merged master branch. Push it and let its CI finish. A failure here comes from the merge, so fix it on the master branch with a sonnet subagent, using the same limits as a CI fix.
-4. Ask the user once with `AskUserQuestion`, and put a batch summary above it in the same message: each ticket's decision report path, SHA, audit verdict and CI result. The options are "Merge the batch to main", "Keep it on the master branch" and "Stop". On "Merge", merge the master branch to main and push without forcing. On "Keep", start the next batch from the master branch. On "Stop", write the final report.
+3. Run the type check and the tests on the merged master branch. Push it and run [CI](#ci) on it, with no upload input set. This is the batch's only CI run, so a failure can come from any ticket in it or from the merge. Fix it on the master branch with a sonnet subagent, giving it the failing logs and the batch's merged diff. After three failed fixes, stop and report.
+4. Ask the user once with `AskUserQuestion`, and put a batch summary above it in the same message: each ticket's decision report path, SHA, audit verdict and CI result. The options are "Merge the batch to main", "Keep it on the master branch" and "Stop". On "Merge", merge the master branch to main and push without forcing. On "Keep", start the next batch from the master branch. On "Stop", run [Session end](#session-end) and write the final report.
+
+## Session end
+
+When the frontier is empty or the user ends the run, and the master branch holds work, check the repo's CI docs for an upload input the master sets at session end (`testflight` in nichiji-ios, started with `-f testflight=true`). If there is one, run [CI](#ci) on the master branch once with it set, and put the result in the final report. Skip this when the last batch's CI was red or the user chose "Stop" over a red run.
 
 ## Escalation
 
@@ -177,4 +178,4 @@ The first command records this thread's own time. The second prints one row per 
 
 ## Final report
 
-For each ticket, give its name, the model and effort with the reason (default or Jev raise), any escalation, the commit SHAs, the CI result, the decision report path, and the child's thread link. Then give each batch's merge answer, list the tickets still on the frontier, and say whether the master branch holds work that is not on main. Include the [Time report](#time-report) output. End with an `AskUserQuestion` offering "Show the token report" or "Skip".
+For each ticket, give its name, the model and effort with the reason (default or Jev raise), any escalation, the commit SHAs, the decision report path, and the child's thread link. Then give each batch's CI result and merge answer, the session-end upload result, list the tickets still on the frontier, and say whether the master branch holds work that is not on main. Include the [Time report](#time-report) output. End with an `AskUserQuestion` offering "Show the token report" or "Skip".
