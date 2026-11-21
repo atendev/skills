@@ -8,7 +8,7 @@ My collection of skills for AI coding agents such as Claude Code. Each skill is 
 - **wayfinder.** Plans a large piece of work as a map of decision tickets, then resolves them one at a time. This is my edited copy of Matt Pocock's skill. It uses a local `.plan/` folder as the tracker and pins research subagents to a cheaper model. See `NOTICE`.
 - **wayfinder-master.** Hands ready wayfinder tickets to `wayfinder-runner` threads in batches. It picks the cheapest model that can do each ticket and merges each finished batch.
 - **wayfinder-runner.** Runs the next wayfinder ticket from start to finish. It implements the ticket, has a three-model council audit it, commits, watches CI, and fixes failures.
-- **council-audit.** Has three auditors from three providers (Claude, Gemini and GPT) judge finished work in parallel. Each returns APPROVE or DISAPPROVE, a score from 1 to 10 and a list of problems. `wayfinder-runner` uses it as its audit gate.
+- **council-audit.** Has three auditors from three providers (Claude, Gemini and GPT) judge finished work in parallel. Each returns APPROVE or DISAPPROVE, a score from 1 to 10 and a list of problems. `wayfinder-runner` uses it as its audit gate. Pass `single-mode [model]` to run only the Claude seat when the other providers are out of quota.
 - **youtube-breakdown.** Fetches a YouTube transcript and turns it into a short breakdown with a TL;DR, key points and timestamps.
 - **apple.** Applies Apple's Human Interface Guidelines, with exact numbers for tap targets, type sizes, spacing, safe areas and contrast.
 - **link-skills.** Keeps one global skills folder and links it into every AI tool you have installed. The agent calls it when a skill is missing from a tool or after you add a skill.

@@ -1,11 +1,22 @@
 ---
 name: council-audit
-description: Council audit. Three auditors from three providers (Claude, Gemini, GPT) judge finished work in parallel, each returning APPROVE or DISAPPROVE, a 1-10 score and a concrete problem list. Use when a skill, such as wayfinder-runner, needs an audit gate before work is committed.
+description: Council audit. Three auditors from three providers (Claude, Gemini, GPT) judge finished work in parallel, each returning APPROVE or DISAPPROVE, a 1-10 score and a concrete problem list. Pass `single-mode [model]` to run only the Claude seat when the other providers are out of quota. Use when a skill, such as wayfinder-runner, needs an audit gate before work is committed.
 ---
 
 Run one audit gate on finished work. Three seats, one per provider, each audit on their own. The gate opens when the council agrees the work holds up. The caller sets the round cap and counts each dispatch here as one round.
 
 The caller gives you: the ticket's question, the Notes and Decisions the ticket depends on, the diff, the round cap, and the rounds already used.
+
+## Single mode
+
+`single-mode [model]` runs one audit seat instead of three. Use it when the other providers are out of quota. The user or the caller passes it.
+
+- The seat is `claude`, spawned as in the table. With no `model`, it uses the table's baseline model. With a `model`, the `claude` seat's Agent `model` is that value instead.
+- Do not call `orchestrator_capabilities` or `delegate_task`. Skip the `gemini` and `gpt` seats.
+- Use the [brief](#brief) as written, but say "the sole seat of a single-model audit" in place of "the <seat> seat of a three-model audit council".
+- Rounds, triage, the ledger and seat failures work as below with one seat. The [approval gate](#approval-gate) opens when that seat's latest verdict is APPROVE with a score of 8 or more on the current state of the work, and every `blocking` problem is `fixed` or `rebutted` as described there. The "raised by two or more seats" rule does not apply.
+- With one seat there is no cross-check, so fix or rebut every problem. Decline only a clearly minor one, with a one-line reason.
+- Return the line below with `gemini skipped | gpt skipped`, and add `single-mode (<model>)` after the round number.
 
 ## Seats
 
@@ -86,7 +97,7 @@ Open: <one line per open problem, with the seats that raised it, or the failed s
 Declined: <one line per declined minor problem>
 ```
 
-A seat skipped through the user's two-seat answer shows `skipped` in place of its score.
+A seat skipped through the user's two-seat answer, or by `single-mode`, shows `skipped` in place of its score.
 
 ## Seat failures
 
