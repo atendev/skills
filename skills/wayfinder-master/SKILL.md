@@ -18,6 +18,16 @@ This thread is a **dispatcher**. It sends tickets to children, runs CI once per 
 - One master per map. Masters on different projects run side by side, and each has its own budget of 3 child threads, set in [Pick a batch](#loop). On Nov 13, five runs with no cap put 25 Opus threads in one hour and used up the 5-hour limit mid-batch. Before tagging this thread, run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --slug <slug>`. A `same map:` run with 0 active child threads is an old master that the user replaced to get a fresh context, so go ahead without asking. If a `same map:` run has active child threads, ask with AskUserQuestion: "Leave it to that master (Recommended)" or "Start anyway". On "Leave it", end the turn.
 - At the start, note the UTC start time and set `<run>` to the Unix seconds. Then run `printf 'wfm-%s\n' '<slug>-master-<run>'` once. This tags this thread's transcript for the [Token report](#token-report).
 
+## Auto mode
+
+Auto mode is on when the user's message that starts this skill includes the phrase `auto-mode`. It passes the runner's own Auto mode to every child, so a grilling child resolves its ticket with a grilling subagent and the council instead of interviewing the user. In auto mode:
+
+- Write the [Child brief](#child-brief)'s first line as `/wayfinder-runner <ticket name> auto-mode`. The runner turns on its Auto mode when that phrase is in its starting message.
+- Replace the brief's "Grilling ticket" bullet with this one: "Grilling ticket: resolve it as the runner's Auto mode section says. Return QUESTIONS only when the runner's Stop and ask section tells you to stop."
+- Skip Loop step 4. Wait for reports.
+
+Everything else stays the same, including the routing in Loop step 2, the active-run check, the batch gate in [Batch merge](#batch-merge) step 4, and the Stop and ask, Shell guard and Jev halt rules.
+
 ## Loop
 
 1. **Pick a batch.** Run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --run <run>` and read its `slots free:` line. It counts only this run's children. A child frees its slot when its turn ends or it is cancelled. The batch size is the number of free slots, at most 3. If no slot is free, tell the user which of this run's children hold them and end the turn. Take that many open, unblocked, unclaimed tickets from `map.md`, with no blocking link between them. A ticket that ends with a `Last child thread:` line was given up in an earlier batch. Resume that thread as [Escalation](#escalation) describes, instead of doing steps 2 and 3.
@@ -30,7 +40,7 @@ This thread is a **dispatcher**. It sends tickets to children, runs CI once per 
 
    Record the pick and the reason (default, or Jev raise with its confidence) for the final report.
 3. **Claim and spawn.** Claim every ticket in the batch on the master branch in one commit. Then call `delegate_task` once per ticket with `isolation: "worktree"`, `mode: "async"`, `role` set to `implementation`, `research` or `design` (grilling), `target.model` and `target.options.effort` from step 2, a title of the ticket's name, and the brief from [Child brief](#child-brief). Keep each ticket's `taskId` and `childThreadId`.
-4. **Point the user at grilling children.** A grilling child interviews the user in its own thread. Tell the user once which thread to open, with its link. Then end the turn and wait for reports.
+4. **Point the user at grilling children.** Skip this step in [Auto mode](#auto-mode). A grilling child interviews the user in its own thread. Tell the user once which thread to open, with its link. Then end the turn and wait for reports.
 5. **Answer each report** as it arrives. Each one starts with a status word:
    - `DONE`: mark the ticket done and wait for the rest of the batch.
    - `STOPPED`: run [Escalation](#escalation).
@@ -42,7 +52,7 @@ This thread is a **dispatcher**. It sends tickets to children, runs CI once per 
 
 ## Child brief
 
-Fill the angle-bracket fields and send the rest word for word:
+Fill the angle-bracket fields and send the rest word for word. In [Auto mode](#auto-mode), change the first line and the grilling bullet as that section says.
 
 ```
 /wayfinder-runner <ticket name>
