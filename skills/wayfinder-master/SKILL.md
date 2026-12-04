@@ -17,6 +17,7 @@ This thread is a **dispatcher**. It sends tickets to children, runs CI once per 
 - Call `orchestrator_capabilities` once before the first child starts. It tells you the valid model IDs and whether `effort` is an option.
 - One master per map. Masters on different projects run side by side, and each has its own budget of 3 child threads, set in [Pick a batch](#loop). On Nov 13, five runs with no cap put 25 Opus threads in one hour and used up the 5-hour limit mid-batch. Before tagging this thread, run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --slug <slug>`. A `same map:` run with 0 active child threads is an old master that the user replaced to get a fresh context, so go ahead without asking. If a `same map:` run has active child threads, ask with AskUserQuestion: "Leave it to that master (Recommended)" or "Start anyway". On "Leave it", end the turn.
 - At the start, note the UTC start time and set `<run>` to the Unix seconds. Then run `printf 'wfm-%s\n' '<slug>-master-<run>'` once. This tags this thread's transcript for the [Token report](#token-report).
+- The master's own context can fill up or be replaced. Before a pause, a handoff or a replacement, run the `handoff` skill. It writes the run tag, the batch number, the child threads still running, and the next ticket to `.agent-state.md`. A replacement master starts with `session-pickup` and reads that file, not the earlier run history.
 
 ## Auto mode
 
@@ -131,8 +132,8 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
 ## Batch merge
 
 1. On the master branch, merge each `DONE` child branch with `--no-ff`, in blocking order where there is one. Resolve conflicts with the `resolving-merge-conflicts` skill.
-2. Add every child's Decisions line to `map.md`. Create the surfaced tickets with the next numbers after the map's highest, then add the blocking links in a second pass. Turn any fog the answers made specific into tickets. Make this one commit, in the CLAUDE.md commit style.
-3. Run the type check and the tests on the merged master branch. Push it and run [CI](#ci) on it, with no upload input set. This is the batch's only CI run, so a failure can come from any ticket in it or from the merge. Fix it on the master branch with a sonnet subagent, giving it the failing logs and the batch's merged diff. After three failed fixes, stop and report.
+2. Add every child's Decisions line to `map.md`. Create the surfaced tickets with the `to-tickets` skill, numbered after the map's highest, with their blocking links written in the same pass. Turn any fog the answers made specific into tickets. Make this one commit, in the CLAUDE.md commit style.
+3. Run the type check and the tests on the merged master branch. Push it and run [CI](#ci) on it, with no upload input set. This is the batch's only CI run, so a failure can come from any ticket in it or from the merge. Fix it on the master branch with a sonnet subagent, giving it the failing logs and the batch's merged diff. If the failure can't be reproduced from the logs and needs runtime instrumentation, use the `diagnosing-bugs` skill for the fix instead. After three failed fixes, stop and report.
 4. Ask the user once with `AskUserQuestion`, and put a batch summary above it in the same message: each ticket's decision report path, SHA, audit verdict and CI result. The options are "Merge the batch to main", "Keep it on the master branch" and "Stop". On "Merge", merge the master branch to main and push without forcing. On "Keep", start the next batch from the master branch. On "Stop", run [Session end](#session-end) and write the final report.
 
 ## Session end
