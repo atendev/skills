@@ -1,11 +1,21 @@
 ---
 name: council-audit
-description: Council audit. Three auditors from three providers (Claude, Gemini, GPT) judge finished work in parallel, each returning APPROVE or DISAPPROVE, a 1-10 score and a concrete problem list. Pass `single-mode [model]` to run only the Claude seat when the other providers are out of quota. Use when a skill, such as wayfinder-runner, needs an audit gate before work is committed.
+description: Council audit. Three auditors from three providers (Claude, Gemini, GPT) judge finished work in parallel, each returning APPROVE or DISAPPROVE, a 1-10 score and a concrete problem list. Auto mode, the default, seats only the providers that have quota left. Pass `full-mode` to force all three seats, or `single-mode [model]` to run only the Claude seat. Use when a skill, such as wayfinder-runner, needs an audit gate before work is committed.
 ---
 
 Run one audit gate on finished work. Three seats, one per provider, each audit on their own. The gate opens when the council agrees the work holds up. The caller sets the round cap and counts each dispatch here as one round.
 
 The caller gives you: the ticket's question, the Notes and Decisions the ticket depends on, the diff, the round cap, and the rounds already used.
+
+## Auto mode
+
+Auto mode runs when the caller passes no mode. `full-mode` skips the quota check and seats all three.
+
+1. Before any spawn, call `get_usage` (jev-toolbox MCP server) and read its `council` field.
+2. The `claude` seat always sits. `gemini` sits only when `council.seats.gemini` is true, meaning Antigravity's Gemini group has more than 10% of its 5-hour window left. `gpt` sits only when `council.seats.gpt` is true, meaning Copilot has more than 20 credits left.
+3. If `get_usage` errors or `council.mode` is `single`, run [single mode](#single-mode) with no `model`.
+4. A seat auto mode leaves out counts as skipped, the same as the two-seat answer in the [approval gate](#approval-gate), with no question to the user. With two seats, the brief says "two-model" in place of "three-model".
+5. Add `auto (<council.mode>)` after the round number in the return line, and list each skipped seat's `council.reasons` entry under `Open`.
 
 ## Single mode
 
@@ -97,7 +107,7 @@ Open: <one line per open problem, with the seats that raised it, or the failed s
 Declined: <one line per declined minor problem>
 ```
 
-A seat skipped through the user's two-seat answer, or by `single-mode`, shows `skipped` in place of its score.
+A seat skipped through the user's two-seat answer, by `single-mode`, or by auto mode shows `skipped` in place of its score.
 
 ## Seat failures
 

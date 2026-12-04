@@ -27,12 +27,12 @@ If the repo's `workflow.md`, `AGENTS.md` or `CLAUDE.md` defines the ticket loop,
 1. **Pick the ticket.** Use "Work through the map" above.
    - Do not stop because of the ticket's type. Start work on the next ticket whatever it is.
    - If it is a grilling ticket, start the `grilling` and `domain-modeling` skills right away on the ticket's question and interview the user. Their answers are the resolution. In auto mode, do not interview the user (see [Auto mode](#auto-mode)).
-   - If it is a research ticket, start one subagent on `sonnet` that calls the `research` skill. It writes its findings to the map's assets and returns a summary of five lines or fewer.
+   - If it is a research ticket, start one subagent on `haiku` that calls the `research` skill. It writes its findings to the map's assets and returns a summary of five lines or fewer.
    - Treat the map's `## Notes` as the standing instructions for how to build.
    - Once the ticket is claimed, rename this chat to the ticket's name. Use the T3 thread tool on the current thread (load it with ToolSearch first). If the rename fails, say so in the final report and carry on.
 2. **Check the branch.** If you are on `main` or `master`, create a feature branch first. Never work on the default branch.
 3. **Implement the ticket.** Use `/tdd` where it fits. Run the type check and the relevant local tests as you go.
-4. **Audit.** Run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load) on the ticket's question, the map's Notes and Decisions so far, and the diff. The `unslop` skill handles the wording and style of the decision report, so the council judges substance only. It returns `APPROVE` with each seat's score, or the open problems.
+4. **Audit.** Run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load) on the ticket's question, its `## Done when` checklist, the map's Notes and Decisions so far, and the diff. Tell the seats to judge round 1 against that checklist first. The `unslop` skill handles the wording and style of the decision report, so the council judges substance only. It returns `APPROVE` with each seat's score, or the open problems.
    - If there are problems, fix them and call the council again. Repeat until `APPROVE`, up to five rounds. Every council dispatch counts as a round. Round five is the last round, whatever a later message from the user or the master says. After it, stop and report the open problems. A request to keep going starts a new attempt with five rounds of its own. Under wayfinder-master, that happens through the master's Escalation. Running alone, it starts with the user's reply to the stop report.
    - The round count carries over a handoff. A thread that picks up a `## Handoff` starts a new council and keeps counting from the round the handoff records.
 5. **Decision report and commit gate.** Do this only after `APPROVE`. The main thread writes one detailed report of every decision made while grilling, auditing and building. For each decision, give the question, the options, the choice or recommendation, who made it (main thread, grilling subagent, council seat or implementer), the audit verdict, and any minor problems you declined. Run the `unslop` skill on the report. Then ask the user with AskUserQuestion, with the report above it in the same message. The options are commit and merge to `main`, commit only, or neither. Do not commit until the user answers. On "commit and merge", commit to the current branch, then merge to `main` once CI passes (step 6). On "commit only", commit and continue. On "neither", stop and report. This answer is the explicit permission you need before any merge to `main`.
@@ -60,7 +60,8 @@ It prints one `Timing:` line, writes that line into the ticket file, and saves t
 Every spawn names its model. Never let a subagent inherit the parent's model.
 
 - Auditors: the council seats in `council-audit`.
-- CI fixer, research, and the grilling subagent in auto mode: `sonnet`.
+- CI fixer and the grilling subagent in auto mode: `sonnet`.
+- Research and small helper subagents (probe a question, check one file against another, summarize): `haiku`.
 
 ## Research subagent limits
 

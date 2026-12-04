@@ -66,6 +66,10 @@ Each ticket is a **child issue** of the map. The tracker's issue id identifies i
 ## Question
 
 <the decision or investigation this ticket resolves>
+
+## Done when
+
+- [ ] <2–5 checkable items that show the ticket is resolved>
 ```
 
 Each ticket carries a `wayfinder:<type>` label, one of `research`, `prototype`, `grilling`, `task` (see [Ticket Types](#ticket-types)). These `wayfinder:` labels are the only labels a map and its tickets carry. Never add a triage label like `ready-for-agent`, because these tickets are decisions, not implementation work.
@@ -80,7 +84,7 @@ The answer is not part of the body. You record it when the ticket is resolved (s
 
 Every ticket is either **HITL** (human in the loop, worked _with_ a human who speaks for themselves) or **AFK** (away from keyboard, driven by the agent alone). A HITL ticket resolves only through that live exchange. The agent never answers for the human. A grilling agent that answers its own questions has broken this rule.
 
-- **Research** (AFK): Read documentation, third-party APIs, or local resources like knowledge bases to find a fact a decision waits on. A subagent on `sonnet` resolves it by calling the Skill tool with "research". Use it when you need knowledge from outside the current working directory.
+- **Research** (AFK): Read documentation, third-party APIs, or local resources like knowledge bases to find a fact a decision waits on. A subagent on `haiku` resolves it by calling the Skill tool with "research". Use it when you need knowledge from outside the current working directory.
 - **Prototype** (HITL): Make a cheap, rough, concrete thing to react to (an outline, a rough take, a stub, or UI or logic code), so the discussion has something real to look at. Call the Skill tool with "prototype". Link the prototype as an asset. Use it when the key question is "how should it look" or "how should it behave".
 - **Grilling** (HITL): A conversation. This is the default. Always call the Skill tool twice, for "grilling" and "domain-modeling".
 - **Task** (HITL or AFK): Manual work that must happen before a _decision_ can be made. There is nothing to decide, prototype, or research, but the discussion is stuck until the work is done. Examples: signing up for a service so you can judge its API, setting up access, or moving data so you can see its shape. This is the one type that _does_ rather than decides. It earns its place by unblocking a decision, not by delivering the destination. The agent does it alone where it can (AFK). Otherwise it gives the human a precise checklist (HITL). It is resolved when the work is done. The answer records what was done and any facts later tickets depend on (where credentials are, new URLs, row counts).
@@ -118,7 +122,7 @@ The user starts with a loose idea.
 2. **Map the frontier.** Grill again, this time **breadth-first**. Spread across the whole space instead of going deep on one thread. Find the open decisions and the first steps you can take now. **If this turns up no fog** (the way to the destination is already clear and the whole job fits in one session), you don't need a map. Stop and ask the user how they want to proceed.
 3. **Create the map** (label `wayfinder:map`). Fill in Destination and Notes. Leave Decisions so far empty. Sketch the fog in **Not yet specified**.
 4. **Create the tickets you can specify now** as child issues of the map. Then add the blocking links in a **second pass**, because issues need ids before they can point at each other. Write cross-references in that pass too, using real ids. A placeholder `#<n>` auto-links to an unrelated issue. The links sort the tickets into the frontier and the blocked. Anything you can't yet specify stays in the fog, in the **Not yet specified** section.
-5. **Start the research subagents.** For each `research` ticket you just created, start a subagent on `sonnet`. Set `model` explicitly and never inherit it. Give it a fresh context window and have it call the Skill tool with "research", so the tickets resolve in parallel. It writes its findings where the tracker doc keeps the map's assets. For `.plan`, that is a file in the map's `assets/` folder, committed on the shared planning branch, with a pointer from the ticket. It returns a summary of five lines or fewer, not the findings.
+5. **Start the research subagents.** For each `research` ticket you just created, start a subagent on `haiku`. Set `model` explicitly and never inherit it. Give it a fresh context window and have it call the Skill tool with "research", so the tickets resolve in parallel. It writes its findings where the tracker doc keeps the map's assets. For `.plan`, that is a file in the map's `assets/` folder, committed on the shared planning branch, with a pointer from the ticket. It returns a summary of five lines or fewer, not the findings.
 6. Stop. Charting is one session's work, and it resolves no tickets by hand.
 
 ### Work through the map
