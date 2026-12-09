@@ -33,10 +33,10 @@ Auto mode runs when the caller passes no mode. `full-mode` skips the quota check
 | Seat | How to spawn |
 | --- | --- |
 | `claude` | Agent tool, `model: "haiku"`, `run_in_background: false` |
-| `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model: "gemini-4-argon-high"` |
+| `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model`: a Gemini model, `gemini-4-neon` by default |
 | `gpt` | `delegate_task`, `target.providerInstanceId: "acpRegistry_github_copilot"`, `target.model: "gpt-6.1-sol"` |
 
-Every `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation: "shared"`. That way it reads the same checkout, including uncommitted work. Call `orchestrator_capabilities` once per thread before the first `delegate_task`. Edit this table when a model leaves the catalog. Every spawn starts fresh, so each brief must stand on its own. It carries the hunks, the ledger rows and the full file path the seat needs. A seat never sees another seat's findings.
+Every `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation: "shared"`. That way it reads the same checkout, including uncommitted work. Call `orchestrator_capabilities` once per thread before the first `delegate_task`. If `antigravity` no longer lists `gemini-4-neon`, seat another `gemini-*` model it does list and name it under `Open`. Edit this table when the Claude or GPT model leaves the catalog. Every spawn starts fresh, so each brief must stand on its own. It carries the hunks, the ledger rows and the full file path the seat needs. A seat never sees another seat's findings.
 
 Start both `delegate_task` seats first, then the `claude` seat, so all three run at once. If the `claude` seat returns while a delegate is still running, end your turn. The delegate's completion wakes this thread, and `task_status` then reads its reply. Run triage once every seat you started has replied.
 
