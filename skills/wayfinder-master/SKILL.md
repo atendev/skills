@@ -27,7 +27,7 @@ Auto mode is on when the user's message that starts this skill includes the phra
 - Replace the brief's "Grilling ticket" bullet with this one: "Grilling ticket: resolve it as the runner's Auto mode section says. Return QUESTIONS only when the runner's Stop and ask section tells you to stop."
 - Skip Loop step 4. Wait for reports.
 
-Everything else stays the same, including the routing in Loop step 2, the active-run check, the batch gate in [Batch merge](#batch-merge) step 4, and the Stop and ask, Shell guard and Jev halt rules.
+Everything else stays the same, including the routing in Loop step 2, the active-run check, the batch gate in [Batch merge](#batch-merge) step 5, and the Stop and ask, Shell guard and Jev halt rules.
 
 ## Loop
 
@@ -134,7 +134,13 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
 1. On the master branch, merge each `DONE` child branch with `--no-ff`, in blocking order where there is one. Resolve conflicts with the `resolving-merge-conflicts` skill.
 2. Add every child's Decisions line to `map.md`. Create the surfaced tickets with the `to-tickets` skill, numbered after the map's highest, with their blocking links written in the same pass. Turn any fog the answers made specific into tickets. Make this one commit, in the CLAUDE.md commit style.
 3. Run the type check and the tests on the merged master branch. Push it and run [CI](#ci) on it, with no upload input set. This is the batch's only CI run, so a failure can come from any ticket in it or from the merge. Fix it on the master branch with a sonnet subagent, giving it the failing logs and the batch's merged diff. If the failure can't be reproduced from the logs and needs runtime instrumentation, use the `diagnosing-bugs` skill for the fix instead. After three failed fixes, stop and report.
-4. Ask the user once with `AskUserQuestion`, and put a batch summary above it in the same message, written in the `simply` style (answer first, short sentences, everyday words): each ticket's decision report path, SHA, audit verdict and CI result. The options are "Merge the batch to main", "Keep it on the master branch" and "Stop". On "Merge", merge the master branch to main and push without forcing. On "Keep", start the next batch from the master branch. On "Stop", run [Session end](#session-end) and write the final report.
+4. **Clean up the batch.** Do this only when step 3 is green and the master branch is pushed. Take every branch this batch's tickets used, including the earlier branches of any [Handoff](#handoff). Clean up each one that `git merge-base --is-ancestor <branch> wayfinder/<slug>-master` accepts:
+   1. Remove its worktree with `git worktree remove <path>`, with no `--force`. Find the path with `git worktree list --porcelain`.
+   2. Delete the local branch with `git branch -d <branch>`.
+   3. If it was pushed, delete the remote branch with `git push origin --delete <branch>`.
+
+   Never force a delete. Leave these alone: a branch that is not an ancestor (a given-up ticket and its `Last child thread:` branch), a worktree with uncommitted changes (the remove fails, so keep it), and the master branch. Finish with `git worktree prune`. Count what you deleted and list what you kept with the reason. The thread records stay.
+5. Ask the user once with `AskUserQuestion`, and put a batch summary above it in the same message, written in the `simply` style (answer first, short sentences, everyday words): each ticket's decision report path, SHA, audit verdict and CI result, plus the cleanup counts and anything kept. The merge question's options are "Merge the batch to main", "Keep it on the master branch" and "Stop". When the batch's merged diff against `main` is over about 300 changed lines, or a file crosses 1000 lines, add a second question in the same call: "Run a thermo-nuclear review of this batch first?" with "Yes, once" and "No". On "Yes", start one sonnet subagent on the `thermo-nuclear-code-quality-review` skill with the merged diff, run it once (never in a loop), put its findings in the summary, and then ask the merge question again. Fixing its findings is the user's choice, not an automatic step. On "Merge", merge the master branch to main and push without forcing. On "Keep", start the next batch from the master branch. On "Stop", run [Session end](#session-end) and write the final report.
 
 ## Session end
 
@@ -176,7 +182,7 @@ Show the script's output as it is. Then add one line per child with the model it
 
 ## Time report
 
-The master marks its own phases the way the runner does, with one Bash call at each start: `printf 'wft %s\n' '<phase>'`. The phases are `route` (Loop steps 1 to 3), `ci`, `merge` (Batch merge steps 1 to 3) and `gate` (Batch merge step 4). Time spent waiting for child reports counts without a mark. Do not mention the marks in replies.
+The master marks its own phases the way the runner does, with one Bash call at each start: `printf 'wft %s\n' '<phase>'`. The phases are `route` (Loop steps 1 to 3), `ci`, `merge` (Batch merge steps 1 to 4) and `gate` (Batch merge step 5). Time spent waiting for child reports counts without a mark. Do not mention the marks in replies.
 
 Children close their own tickets and return the `Timing:` line. For the final report, run:
 
@@ -189,4 +195,4 @@ The first command records this thread's own time. The second prints one row per 
 
 ## Final report
 
-Write the final report in the `simply` style (answer first, short sentences, everyday words). For each ticket, give its name, the model and effort with the reason (default or Jev raise), any escalation, the commit SHAs, the decision report path, and the child's thread link. Then give each batch's CI result and merge answer, the session-end upload result, list the tickets still on the frontier, and say whether the master branch holds work that is not on main. Include the [Time report](#time-report) output. End with an `AskUserQuestion` offering "Show the token report" or "Skip".
+Write the final report in the `simply` style (answer first, short sentences, everyday words). For each ticket, give its name, the model and effort with the reason (default or Jev raise), any escalation, the commit SHAs, the decision report path, and the child's thread link. Then give each batch's CI result and merge answer, the session-end upload result, list the tickets still on the frontier, and say whether the master branch holds work that is not on main. Include the [Time report](#time-report) output. End with one `AskUserQuestion` with multiSelect on, offering "Show the token report", "Survey the codebase with improve-codebase-architecture" (only when the frontier is empty), "Create a verification skill" (only when the repo has a runnable app and no `verify-*` skill), and "Skip". Run what the user picks.
