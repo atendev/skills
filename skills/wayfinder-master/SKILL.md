@@ -31,10 +31,10 @@ Everything else stays the same, including the routing in Loop step 2, the active
 
 ## Loop
 
-1. **Pick a batch.** Run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --run <run>` and read its `slots free:` line. It counts only this run's children. A child frees its slot when its turn ends or it is cancelled. The batch size is the number of free slots, at most 3. If no slot is free, tell the user which of this run's children hold them and end the turn. Take that many open, unblocked, unclaimed tickets from `map.md`, with no blocking link between them. A ticket that ends with a `Last child thread:` line was given up in an earlier batch. Resume that thread as [Escalation](#escalation) describes, instead of doing steps 2 and 3.
+1. **Pick a batch.** Run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --run <run>` and read its `slots free:` line. It counts only this run's children. A child frees its slot when its turn ends or it is cancelled. The batch size is the number of free slots, at most 3. If no slot is free, tell the user which of this run's children hold them and end the turn. The **pace check** below runs on every pass, before that message, and the warning goes into it. It only warns and never changes the batch size or ends the turn. Call `get_usage` and read the `claude` `seven_day` window. The week's elapsed share is `1 - (resetsAt - now) / 7 days`. If `utilization` is more than 0.10 above that share, add one line to your next message: weekly used, week elapsed, and the reset time. Warn at most once per batch. If `get_usage` errors, skip the check. Take that many open, unblocked, unclaimed tickets from `map.md`, with no blocking link between them. A ticket that ends with a `Last child thread:` line was given up in an earlier batch. Resume that thread as [Escalation](#escalation) describes, instead of doing steps 2 and 3.
 2. **Pick each child's model.** The ticket's `type:` sets the default:
    - research: sonnet, medium effort
-   - task: sonnet, high effort
+   - task: sonnet, medium effort
    - grilling or design: opus, high effort
 
    Then run `ask_jev_model_audit` with `current_model` set to this thread's model ID and `task_prompt` set to only the ticket body and its `type:`. Jev can raise a sonnet default to opus, but only when it returns opus with a `task_scope` of `complex_architecture` and a `model_confidence` of 70% or more. Effort stays at the default and never goes above high. Keep xhigh and max for [Escalation](#escalation) resumes. The audit's `model_match` and `recommended_skills` play no part in routing. If Jev returns an error, keep the default.
@@ -86,42 +86,21 @@ Surfaced: <title | type | blocked-by ticket names>, one per line, on DONE
 
 ## Ticket messages
 
-Post one message to the user when each child starts, and one when it returns `DONE`, `STOPPED` or `HANDOFF`. Use these templates as written. Fill the fields from the master's own state and the child's report. Write `-` for a field you don't have, and leave out a line whose list is empty.
+Post one line when each child starts and one when it returns. The final report carries the detail.
 
 On spawn:
 
 ```
-▶ **Started: #<number> <ticket name>**
-<Type> · Batch <b>, slot <s> of 3 · Attempt <a>, handoff <h>
-
-- **Model:** <model> · <effort>
-- **Branch:** `<child branch>` from `wayfinder/<slug>-master`
-- **Started:** <local time> · run `wfm-<slug>-master-<run>`
+▶ Started: #<number> <ticket name> · <model> · <effort>
 ```
 
-On `DONE`, using the child's `Timing:` line for Time, Phases, Events and Cost:
+On return:
 
 ```
-✅ **Done: #<number> <ticket name>**
-<Type> · <model> · <effort> · Batch <b>: <done> of <size> done · <local time>
-
-**Decision:** <the child's Decision line>
-
-| | |
-|---|---|
-| **Work** | <n> commits · <files> files, +<added> −<removed> · <passing> tests pass |
-| **Audit** | <verdict> in round <r> · Claude <score> · Gemini <score> · GPT <score> · <n> minor declined |
-| **Time** | <wall> wall · <active> active · <user> user · <wait> wait · <blocked> blocked |
-| **Phases** | <phase> <time> · … · audit <time> (<r> rounds) · … |
-| **Events** | <n> tools (<n> subagent) · <n> limit hits (<kinds>) · <n> compactions · <n> handoffs · <ctx peak> peak context |
-| **Cost** | <$ per model> · Gemini and GPT seats not measured |
-| **Report** | `<decision report path>` |
-
-**Surfaced**
-- #<number> <title> · <type> · blocked by <tickets>
+✅ Done: #<number> <ticket name> · <the child's Decision line>
+■ Stopped: #<number> <ticket name> · <the child's Problems, in one line>
+↻ Handed off: #<number> <ticket name> · audit round <r>
 ```
-
-On `STOPPED` or `HANDOFF`, use the `DONE` layout with the header `■ **Stopped: …**` or `↻ **Handed off: …**`. Replace the Decision line with **Problems:** (one per line) or **Handoff:** `<branch>` · audit round <r>. Leave out Surfaced. These children return no `Timing:` line. Get it with `python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug <slug> --ticket <number> --dry-run`, which records nothing.
 
 ## CI
 
