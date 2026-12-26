@@ -83,20 +83,20 @@ The brief carries the work and the facts, never your own verdict or summary, in 
    - each seat whose blocking problem was fixed or rebutted
    - after a fix to a blocking problem, every seat, since its earlier reply no longer covers the work
 
-A seat that lists a blocking problem again after reading your rebuttal gets no second rebuttal. Ask the user who is right: if the seat, fix it and go on from step 3; if you, close it as dismissed. If you cannot ask (no AskUserQuestion, a child of wayfinder-master, or auto mode), return `STOPPED`.
+A seat that lists a blocking problem again after reading your rebuttal gets no second rebuttal. Ask the user who is right: if the seat, fix it and go on from step 3; if you, mark it settled. If you cannot ask (no AskUserQuestion, a child of wayfinder-master, or auto mode), return `STOPPED`.
 
 ## Approval gate
 
 The gate opens when every seated reviewer has replied and:
 
-- every blocking problem is fixed and re-checked, dropped by its seat after your rebuttal, or dismissed by the user
+- every blocking problem is fixed and re-checked, dropped by its seat after your rebuttal, or settled by the user
 - every minor problem is fixed or declined
 
 Minor fixes need no re-check. Blocking problems decide: scores are information only, and a DISAPPROVE listing only minor problems counts as a pass.
 
 ## Ledger
 
-One row per problem: id, seats that raised it, blocking or minor, status (`open`, `fixed`, `rebutted`, `declined`), and the fix or evidence in one line. Two problems match when they point at the same defect, however worded. A problem any seat calls blocking is blocking. A seat gets only its own rows, without other seats' names.
+One row per problem: id, seats that raised it, blocking or minor, status (`open`, `fixed`, `rebutted`, `declined`, `dropped` by its seat, `settled` by the user), and the fix or evidence in one line. Two problems match when they point at the same defect, however worded. A problem any seat calls blocking is blocking. A seat gets only its own rows, without other seats' names, with any user ruling on them.
 
 ## Return
 
@@ -113,6 +113,6 @@ For `gemini` and `gpt`, `<model>` is the `target.model` you sent. For `claude`, 
 
 A seat fails when its call errors, its reply is in the wrong format, or it says DISAPPROVE with `none`. A missing `MODEL` line is not a failure. Retry it once with the same brief.
 
-A `gemini` or `gpt` seat that fails twice is skipped: continue without asking and name it under `Skipped`. Blocking problems it already raised stay open. Where one needs its re-check, ask the user who is right, or return `STOPPED` if you cannot ask.
+A `gemini` or `gpt` seat that fails twice is skipped: continue without asking and name it under `Skipped`. Blocking problems it already raised stay open. Where one needs its re-check, ask the user whether your fix or rebuttal settles it. On no, fix it and ask again. If you cannot ask, return `STOPPED`.
 
-The `claude` seat must succeed. If it fails twice, return `STOPPED`.
+The `claude` seat must succeed. If it fails twice, return `STOPPED` with `claude seat failed: <reason>` under `Open`.

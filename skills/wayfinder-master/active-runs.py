@@ -6,7 +6,7 @@ Usage: active-runs.py [--minutes 15] [--per-master 3] [--slug SLUG] [--run RUN]
 Each ticket counts through its newest tagged transcript. That transcript is active when
 it changed within the window and its last turn did not end (an end_turn reply or an
 interruption), so finished, handed-off and cancelled children free their slot at once. A turn that
-ended on `REVIEWING` is still active: the child waits for its council.
+ended on `REVIEWING` is still active for up to 60 minutes: the child waits for its council.
 Masters are listed when their transcript changed within 120 minutes, since a master sits
 idle while its children work. Each master has its own budget of --per-master children.
 With --slug, a line "same map: <run>" flags another master on that map (--run excludes
@@ -63,12 +63,17 @@ def text_of(msg):
     return " ".join(str(b.get("text", "")) for b in content or [] if isinstance(b, dict))
 
 
+def reviewing(last):
+    return bool(last) and last["type"] == "assistant" and text_of(
+        last.get("message") or {}).lstrip("* \n").startswith("REVIEWING")
+
+
 def turn_ended(last):
     if not last:
         return True
     msg = last.get("message") or {}
     if last["type"] == "assistant":
-        return msg.get("stop_reason") == "end_turn" and not text_of(msg).lstrip().startswith("REVIEWING")
+        return msg.get("stop_reason") == "end_turn" and not reviewing(last)
     return "[Request interrupted" in text_of(msg)
 
 
@@ -91,7 +96,8 @@ for p in glob.glob(os.path.join(PROJECTS, "**", "*.jsonl"), recursive=True):
     elif mtime > newest.get(tag, (0, None))[0]:
         newest[tag] = (mtime, last)
 for (slug, who, run), (mtime, last) in newest.items():
-    if now - mtime <= a.minutes * 60 and not turn_ended(last):
+    window = max(a.minutes, 60) if reviewing(last) else a.minutes
+    if now - mtime <= window * 60 and not turn_ended(last):
         runs[(slug, run)]["children"].add(who)
 for (slug, run), r in sorted(runs.items()):
     print(f"{slug} run {run}: {'master, ' if r['master'] else ''}{len(r['children'])} active child thread(s) {' '.join(sorted(r['children']))}")
