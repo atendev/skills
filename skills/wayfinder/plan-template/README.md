@@ -32,3 +32,11 @@ This folder holds Wayfinder maps for the project. Commit it. It is the record of
 2. Add one bullet to Decisions so far in `map.md`: `- [Title](./tickets/NNN-slug.md): gist.`
 3. Create any tickets the answer surfaced, and move fog from Not yet specified into a ticket once the question can be stated sharply. If the map has a "Create the build map" ticket, add each new ticket to its `blocked_by`.
 4. To rule a ticket out, add `## Ruled out` instead and list it under Out of scope.
+
+## Creating a build map
+
+A decision map that leads to a build ends in a `task` ticket, "Create the build map". Resolving it:
+
+1. Go through the leftover fog with the user. Each piece becomes a new ticket on this map, a line in Out of scope, or fog on the build map.
+2. Create the build map. Its Notes say it carries the work itself, overriding "plan, don't do". Each build ticket names the decisions it implements, its tests and its "Done when" check. A build ticket does not reopen a decision: if one looks wrong, stop and tell the user.
+3. Show the list of build tickets and wait for the user's OK, under wayfinder-master too.

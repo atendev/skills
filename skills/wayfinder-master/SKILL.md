@@ -9,7 +9,7 @@ This thread is a **dispatcher**. It sends tickets to children, runs CI once per 
 ## Standing rules
 
 - Run the Jev intake audit once for this thread, as CLAUDE.md says. Its halt rule covers only this thread's own model.
-- The map lives in `.plan/`. Read `.plan/README.md` once. Without it, tell the user to run `/wayfinder` and stop. Run `sh ~/.claude/skills/wayfinder/plan-init.sh` once on the master branch and commit what it changed.
+- The map lives in `.plan/`. Without it, tell the user to run `/wayfinder` and stop. Run `sh ~/.claude/skills/wayfinder/plan-init.sh` once on the master branch, commit what it changed, then read `.plan/README.md` once.
 - Read `.plan/maps/<slug>/map.md` once at the start, and again after each batch merges. Read a ticket body only right before you route it.
 - Refer to every ticket by its name.
 - The master works on the **master branch**, `wayfinder/<slug>-master`, cut from the default branch. It holds the map edits (claims, Decisions lines, new tickets) and the merged work of every batch. Children's worktrees start from its latest commit, so commit there before you start any child.
@@ -48,9 +48,10 @@ Everything else stays the same, including the routing in Loop step 2, the active
    - `DONE`: mark the ticket done and wait for the rest of the batch.
    - `STOPPED`: run [Escalation](#escalation).
    - `HANDOFF`: run [Handoff](#handoff).
+   - `WAITING`: tell the user what it needs and link its thread. The ticket stays claimed and open. When that child later returns `DONE`, merge it with the next batch.
    - `QUESTIONS`: put the child's questions, options and recommendations into one `AskUserQuestion`, then send the answers to the child with `t3_thread_send`.
-   - **No status word**: a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). After two reminders, treat it as `STOPPED`. Otherwise, if no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF or QUESTIONS." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run.
-6. **Merge the batch** when every ticket in it is `DONE`, given up, or waiting on the user. Run [Batch merge](#batch-merge).
+   - **No status word**: a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). After two reminders, treat it as `STOPPED`. Otherwise, if no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF, WAITING or QUESTIONS." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run.
+6. **Merge the batch** when every ticket in it is `DONE`, given up, or `WAITING`. Run [Batch merge](#batch-merge).
 7. **Repeat** from step 1 until the frontier is empty or the user ends the run. Then run [Session end](#session-end) and write the final report.
 
 ## Child brief
@@ -79,6 +80,7 @@ On return:
 ✅ Done: #<number> <ticket name> · <the child's Decision line>
 ■ Stopped: #<number> <ticket name> · <the child's Problems, in one line>
 ↻ Handed off: #<number> <ticket name> · audit round <r>
+⏸ Waiting: #<number> <ticket name> · <what it needs from the user>
 ```
 
 ## CI

@@ -12,19 +12,19 @@ If the repo's `workflow.md`, `AGENTS.md` or `CLAUDE.md` defines the ticket loop,
 
 ## The map
 
-The map lives in `.plan/`. Without it, tell the user to run `/wayfinder` and stop. Do not load the `wayfinder` skill unless the map's `## Notes` name it. Ticket rules, including how to resolve one, are in `.plan/README.md`; read it once. Load `map.md` and only the ticket you work, plus any related ticket you need. Call every ticket by its name.
+The map lives in `.plan/`. Without it, tell the user to run `/wayfinder` and stop. Do not load the `wayfinder` skill unless the map's `## Notes` name it. Ticket rules, including how to resolve one, are in `.plan/README.md`. Load `map.md` and only the ticket you work, plus any related ticket you need. Call every ticket by its name.
 
 ## 1. Pick and claim
 
 1. Check for uncommitted changes. If any are not yours, ask before going on.
-2. Run `sh ~/.claude/skills/wayfinder/plan-init.sh`, then `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`.
+2. Run `sh ~/.claude/skills/wayfinder/plan-init.sh`, read `.plan/README.md` once, then run `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`.
 3. Take the ticket the user named, or the first `READY` one, whatever its type.
    - None ready: say why (map done, all waiting, or all claimed) and stop.
    - The named ticket is waiting, or claimed by someone else: say so and ask.
    - A claim over a day old with no progress: tell the user, and take it over only on their say.
    - `CLAIMED` with `handoff`, and the user named it: this continues earlier work, see [Picking up](#picking-up).
-4. For a build or prototype ticket, make its branch `wayfinder/<slug>-<NNN>` from the default branch. If `ready.py` prints `needs branch`, or a blocker's code isn't merged yet, cut from that branch and say so. Never stack on an unrelated ticket's branch. Other types stay on the current branch.
-5. Claim the ticket and commit the claim.
+4. For a build ticket, make its branch `wayfinder/<slug>-<NNN>` from the default branch. If `ready.py` prints `needs branch`, or a blocker's code isn't merged yet, cut from that branch and say so. Never stack on an unrelated ticket's branch. Every other type runs on the default branch: switch to it first.
+5. Claim the ticket and commit the claim, with anything `plan-init.sh` changed.
 6. Rename this chat to the ticket's name with the T3 thread tool (load it with ToolSearch). If that fails, say so in the final report.
 
 ## 2. Resolve by type
@@ -35,16 +35,16 @@ A build ticket is a `task` whose result is code. The `## Notes` of the map are t
 |---|---|---|---|---|
 | grilling | a decision from the user's answers | council | no | no |
 | research | findings in `assets/` | council | no | no |
-| prototype | a rough thing to try | the user, then council | yes | no; the code stays on its branch |
+| prototype | a rough thing to try | the user, then council | for its code | no |
 | design | a mockup in the design system | council, then the user | no | no |
-| task | the manual work, or a checklist | council; the user for hands-on steps | no | no |
+| task | the manual work, or a checklist | council; the user for hands-on steps and a build map's ticket list | no | no |
 | build | code and tests | council, then the commit question | yes | yes |
 
-Tickets without a branch write notes and design records only, and are committed straight to the current branch, default branch included, without pushing.
+Every type but build records its ticket, notes and design records straight on the default branch, without pushing.
 
 - **Grilling**: run the `grilling` and `domain-modeling` skills on the ticket's question and interview the user.
 - **Research**: start one subagent that calls the `research` skill, within [Research subagent limits](#research-subagent-limits). It writes findings to the map's `assets/` and returns five lines at most.
-- **Prototype**: call the `prototype` skill. Record the answer on the default branch, linking the prototype.
+- **Prototype**: call the `prototype` skill. Commit its code as `wip:` on its own branch `wayfinder/<slug>-<NNN>`, switch back, and record the answer there with a link to that branch. The code is never merged.
 - **Design**: mockup only, following the design system and recorded there.
 - **Build**: use the `tdd` skill where it fits. Run type check and tests as you go.
 
@@ -52,14 +52,14 @@ Tickets without a branch write notes and design records only, and are committed 
 
 1. **Check your own work.** For a build: tests, type check and linter. For every type: walk the `## Done when` list. Say what you couldn't check.
 2. **Deslop** (build only): run the `deslop` skill on the diff, with the branch this one was cut from as its base.
-3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup.
+3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup. Tell the seats to judge round 1 against the `## Done when` list first.
 4. Follow its verdict. Only bugs and missed requirements start another round; fix nitpicks once.
 
 Each attempt has five rounds, counted across handoffs, and nothing said later extends it. At the cap, stop and report the open problems. A new attempt, through the master's Escalation or the user's reply to that report, gets five more.
 
-## 4. Commit question (build only)
+## 4. Decision report and commit question
 
-Write every decision made while grilling, auditing and building to `.plan/maps/<slug>/assets/<ticket-file>-report.md`: question, options, choice, who made it, audit verdict, minor problems declined. Show a short summary in the `simply` style with a link to the report, using `send_to_user` where available, then ask with AskUserQuestion:
+For every ticket, write every decision made while grilling, auditing and building to `.plan/maps/<slug>/assets/<ticket-file>-report.md`: question, options, choice, who made it, audit verdict, minor problems declined. Only a build ticket gets the commit question. Show a short summary in the `simply` style with a link to the report, using `send_to_user` where available, then ask with AskUserQuestion:
 
 - **Commit, merge to the default branch and push**
 - **Commit only**
@@ -113,13 +113,14 @@ Auto mode is on when the message that starts this skill includes `auto-mode`. Th
 
 A thread whose message says it is a child of a wayfinder-master runs this skill with these changes:
 
-- The ticket is already claimed. Stay on your worktree's branch and commit there, notes included.
+- The ticket is already claimed. Stay on your worktree's branch and commit there, notes included; "default branch" in the steps above means this branch. Prototype code still goes on its own branch, pushed.
 - Once, first: `touch "$(git rev-parse --git-dir)/wayfinder-no-publish"`.
 - Leave `map.md` alone. Write the resolution in the ticket file and return the Decisions line and surfaced tickets in your report.
 - Interview the user in your own thread. If you cannot reach them, return `QUESTIONS` with the questions, options and recommendation, and end your turn.
-- No commit question: commit every time, and write the decision report to the usual path. Your branch never merges.
+- No commit or merge question, in auto mode too: commit every time. Your branch never merges.
 - No CI. Push without forcing. If the repo works through PRs, open one against `wayfinder/<slug>-master` and link it.
 - Record the resolution, commit, push, and return `DONE`.
+- When the ticket needs the user (design approval, a prototype reaction, a hands-on step, a build map's ticket list, or a question marked needs the user), ask in your own thread. If no answer can come, return `WAITING` with what you need.
 - After five rounds without approval, or a failure you cannot explain, return `STOPPED`.
 - Wait inside your turn for council replies and background work. End a turn only with a status word.
 - For context checks use the tag form from your brief's `printf` line. On `HANDOFF`, write the handoff, return `HANDOFF` and end your turn.
@@ -133,6 +134,7 @@ Report: <decision report path>
 PR: <url or ->
 Decision: <one-line Decisions pointer, on DONE>
 Problems: <one line each, on STOPPED>
+Needs: <what the user must do, on WAITING>
 Surfaced: <title | type | blocked-by ticket names>, one per line, on DONE
 ```
 
@@ -152,4 +154,4 @@ Unbounded research subagents once took over half a run's cost. Put these in ever
 
 ## Gates from other skills
 
-Skip only "shall I start building?" and "is this plan OK?" gates from other skills and workflows, and list the ones skipped in the final report. Every wait in the type table, the commit question and the rulebook's stop rules still apply.
+Skip only "shall I start building?" and "is this plan OK?" gates from other skills and workflows, and list the ones skipped in the final report. Every wait in the type table, the commit question and the rulebook's stop rules still apply. The wait for the user's OK on a build map is not such a gate.

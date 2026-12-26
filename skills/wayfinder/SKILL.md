@@ -91,11 +91,7 @@ The usual effort is two maps. A **decision map** settles what to build. A **buil
 
 While charting, ask whether this map leads to a build. If it does, add a final `task` ticket, "Create the build map", blocked by every other ticket. Each ticket added later goes into its `blocked_by`.
 
-Resolving that ticket:
-
-1. Go through the leftover fog with the human. Each piece becomes a new ticket on this map, a line in Out of scope, or fog on the build map.
-2. Create the build map. Its Notes say that it carries the work itself, overriding "Plan, don't do". Each build ticket names the decisions it implements, its tests and its "Done when" check. A build ticket does not reopen a decision: if one looks wrong, stop and tell the human.
-3. Show the list of build tickets and wait for the human's OK. This holds under wayfinder-master too.
+Resolving that ticket follows "Creating a build map" in `.plan/README.md`.
 
 Build tickets are worked with `wayfinder-runner`. Say so when you hand the map over.
 
@@ -118,7 +114,7 @@ The user starts with a loose idea. Charting is one session.
 3. **Create the map.** Run [Setup](#setup), then write `map.md` with Destination, Notes and the fog.
 4. **Create the tickets you can state now**, then add `blocked_by` in a second pass.
 5. **Run the research tickets.** Start one subagent per ticket with `model` set, having it write findings to the map's `assets/` and return five lines at most. As each returns, close its ticket: a short `## Answer`, a link to the findings, and a Decisions line. Subagents commit nothing.
-6. **Commit** `.plan/` once, as `plan:`.
+6. **Commit** `.plan/`, and `.gitignore` if Setup changed it, once, as `plan:`.
 7. **Summarize**: the tickets by name, and which are ready. Stop.
 
 ## Work through the map
@@ -127,7 +123,7 @@ The user names a map, and optionally a ticket.
 
 1. Read `map.md` and run `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`.
 2. Take the named ticket, or the first `READY` one. If none is ready, say why and stop. If the named one is waiting or claimed, say so and ask.
-3. **Claim it** and commit the claim before any work.
+3. **Claim it** and commit the claim, with anything Setup changed, before any work.
 4. Resolve it as its `type:` says. Read the full file of a related ticket when you need it. Call the Skill tool for any skills the map's Notes name. A build ticket goes to `wayfinder-runner` instead.
 5. **Record it** as `.plan/README.md` says under "Resolving a ticket". If the decision makes other tickets wrong, update them or rule them out.
 6. **Commit** `.plan/` as `plan:`.

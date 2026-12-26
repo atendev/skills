@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 # Copies .plan/ changes from the latest commit or merge onto the wayfinder-maps branch and pushes it.
 # Usage: publish-map.sh commit|merge   (run by the post-commit and post-merge hooks)
-# Only the files the commit touched are copied, so an older branch cannot roll back the rest.
+# Each file the commit touched is three-way merged into the published copy, so an older branch
+# adds its own change without rolling back newer ones.
 # A worktree with a wayfinder-no-publish file in its git directory never publishes.
 set -eu
 
@@ -26,18 +27,54 @@ lock() {
     [ "$i" -lt 30 ] || return 1
     sleep 1
   done
+  LOCKED=1
 }
-unlock() { rmdir "$LOCK" 2>/dev/null || true; }
+unlock() {
+  [ -z "${LOCKED:-}" ] || rmdir "$LOCK" 2>/dev/null || true
+  LOCKED=
+}
 trap 'unlock; rm -rf "$TMP"' EXIT
 
-# overlay PARENT FROM TO: commit onto PARENT the .plan files that differ between FROM and TO.
+# blob TREEISH PATH OUT: write the file's content, or nothing when it does not exist there.
+blob() { git cat-file blob "$1:$2" > "$3" 2>/dev/null || : > "$3"; }
+
+# merged PARENT FROM TO PATH: the published file with the FROM to TO change applied; prints its sha.
+merged() {
+  blob "$1" "$4" "$TMP/published"
+  blob "$2" "$4" "$TMP/base"
+  blob "$3" "$4" "$TMP/new"
+  case "$4" in
+    */map.md) side=--union ;;
+    *) side=--theirs ;;
+  esac
+  if git merge-file -q "$side" "$TMP/published" "$TMP/base" "$TMP/new" 2>/dev/null; then
+    [ "$side" = --union ] && awk '!(/^- \[/ && seen[$0]++)' "$TMP/published" > "$TMP/new" && cp "$TMP/new" "$TMP/published"
+    git hash-object -w "$TMP/published"
+  else
+    git rev-parse "$3:$4"
+  fi
+}
+
+# overlay PARENT FROM TO: commit onto PARENT what changed in .plan between FROM and TO.
 overlay() {
   parent="$1"
   rm -f "$TMP/index"
   [ -n "$parent" ] && GIT_INDEX_FILE="$TMP/index" git read-tree "$parent"
-  git diff-tree -r --no-renames "$2" "$3" -- .plan |
-    awk -F '\t' '{ split($1, m, " "); if (m[5] == "D") printf "0 %s\t%s\n", m[4], $2; else printf "%s %s\t%s\n", m[2], m[4], $2 }' |
-    GIT_INDEX_FILE="$TMP/index" git update-index --index-info
+  git -c core.quotePath=false diff-tree -r --no-renames "$2" "$3" -- .plan > "$TMP/changes"
+  tab="$(printf '\t')"
+  while IFS="$tab" read -r meta path; do
+    set -f
+    set -- "$1" "$2" "$3" $meta
+    set +f
+    mode="$5" sha="$7" status="$8"
+    if [ "$status" = D ]; then
+      printf '0 %s\t%s\n' "$sha" "$path"
+    else
+      [ -n "$parent" ] && git cat-file -e "$parent:$path" 2>/dev/null && sha="$(merged "$parent" "$2" "$3" "$path")"
+      printf '%s %s\t%s\n' "$mode" "$sha" "$path"
+    fi
+  done < "$TMP/changes" > "$TMP/entries"
+  GIT_INDEX_FILE="$TMP/index" git update-index --index-info < "$TMP/entries"
   tree="$(GIT_INDEX_FILE="$TMP/index" git write-tree)"
   if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then
     git update-ref "$REF" "$parent"

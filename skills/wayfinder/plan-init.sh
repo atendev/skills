@@ -25,6 +25,7 @@ fi
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 if ! grep -qxF ".agent-state.md" .gitignore 2>/dev/null; then
+  [ -s .gitignore ] && [ -n "$(tail -c 1 .gitignore)" ] && echo >> .gitignore
   echo ".agent-state.md" >> .gitignore
   echo "wrote   .gitignore entry for .agent-state.md"
 fi
@@ -47,7 +48,9 @@ for pair in post-commit:commit post-merge:merge; do
   fi
   mkdir -p "$(dirname "$hook")"
   [ -f "$hook" ] || printf '#!/bin/sh\n' > "$hook"
-  printf '%s\n' "$line" >> "$hook"
+  # Goes right after the shebang so an early exit in an existing hook cannot skip it.
+  rest="$(awk -v line="$line" 'NR == 1 { print; print line; next } 1' "$hook")"
+  printf '%s\n' "$rest" > "$hook"
   chmod +x "$hook"
   echo "wrote   $name hook"
 done
