@@ -52,7 +52,7 @@ Every type but build records its ticket, notes and design records straight on th
 
 1. **Check your own work.** For a build: tests, type check and linter. For every type: walk the `## Done when` list. Say what you couldn't check.
 2. **Deslop** (build only): run the `deslop` skill on the diff, with the branch this one was cut from as its base.
-3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup. Tell the seats to judge round 1 against the `## Done when` list first.
+3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup.
 4. Follow its verdict. Only bugs and missed requirements start another round; fix nitpicks once.
 
 Each attempt has five rounds, counted across handoffs, and nothing said later extends it. At the cap, stop and report the open problems. A new attempt, through the master's Escalation or the user's reply to that report, gets five more.
@@ -122,7 +122,7 @@ A thread whose message says it is a child of a wayfinder-master runs this skill 
 - Record the resolution, commit, push, and return `DONE`.
 - When the ticket needs the user (design approval, a prototype reaction, a hands-on step, a build map's ticket list, or a question marked needs the user), ask in your own thread. If no answer can come, return `WAITING` with what you need.
 - After five rounds without approval, or a failure you cannot explain, return `STOPPED`.
-- Wait inside your turn for council replies and background work. End a turn only with a status word.
+- Wait inside your turn for background work. End a turn only with a status word, or with `REVIEWING` while council replies are pending: each reply wakes this thread.
 - For context checks use the tag form from your brief's `printf` line. On `HANDOFF`, write the handoff, return `HANDOFF` and end your turn.
 
 Report, at most 6 lines plus the surfaced list:

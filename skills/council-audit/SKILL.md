@@ -1,116 +1,118 @@
 ---
 name: council-audit
-description: Council audit. Three auditors from three providers (Claude, Gemini, GPT) judge finished work in parallel, each returning APPROVE or DISAPPROVE, a 1-10 score and a concrete problem list. Auto mode, the default, seats only the providers that have quota left. Pass `full-mode` to force all three seats, or `single-mode [model]` to run only the Claude seat. Use when a skill, such as wayfinder-runner, needs an audit gate before work is committed.
+description: Claude, Gemini and GPT each judge finished work, which passes only when they agree. Use it as wayfinder-runner's audit, or when the user asks for a council. For large or risky changes, offer it first.
 ---
 
-Run one audit gate on finished work. Three seats, one per provider, each audit on their own. The gate opens when the council agrees the work holds up. The caller sets the round cap and counts each dispatch here as one round.
+One audit gate on finished work. Three seats, one per company, judge it separately.
 
-The caller gives you: the ticket's question, the Notes and Decisions the ticket depends on, the diff, the round cap, and the rounds already used.
+## Input
 
-## Auto mode
+The caller gives, and you gather yourself when the user calls this directly:
 
-Auto mode runs when the caller passes no mode. `full-mode` skips the quota check and seats all three.
+- the request, word for word
+- its "Done when" list, if there is one
+- the notes and decisions the work depends on
+- the work: a diff, or an answer, findings or a mockup
+- the round cap (5 if none is given) and the rounds already used
 
-1. Before any spawn, call `get_usage` (jev-toolbox MCP server) and read its `council` field.
-2. The `claude` seat always sits. `gemini` sits only when `council.seats.gemini` is true, meaning Antigravity's Gemini group has more than 10% of its 5-hour window left. `gpt` sits only when `council.seats.gpt` is true, meaning Copilot has more than 20 credits left.
-3. If `get_usage` errors or `council.mode` is `single`, run [single mode](#single-mode) with no `model`.
-4. A seat auto mode leaves out counts as skipped, the same as the two-seat answer in the [approval gate](#approval-gate), with no question to the user. With two seats, the brief says "two-model" in place of "three-model".
-5. Add `auto (<council.mode>)` after the round number in the return line, and list each skipped seat's `council.reasons` entry under `Open`.
+A round is one dispatch to the seats, counting from 1. A retry is not a round.
 
-## Single mode
+## Picking seats
 
-`single-mode [model]` runs one audit seat instead of three. Use it when the other providers are out of quota. The user or the caller passes it.
+By default, call `get_usage` (jev-toolbox MCP server) and seat what `council.seats` marks true. The `claude` seat always sits. A seat left out is skipped without asking, with its `council.reasons` entry as the reason. If `get_usage` errors, seat all three and let [seat failures](#seat-failures) drop any that cannot run.
 
-- The seat is `claude`, spawned as in the table. With no `model`, it uses the table's baseline model. With a `model`, the `claude` seat's Agent `model` is that value instead.
-- Do not call `orchestrator_capabilities` or `delegate_task`. Skip the `gemini` and `gpt` seats.
-- Use the [brief](#brief) as written, but say "the sole seat of a single-model audit" in place of "the <seat> seat of a three-model audit council".
-- Rounds, triage, the ledger and seat failures work as below with one seat. The [approval gate](#approval-gate) opens when that seat's latest verdict is APPROVE with a score of 8 or more on the current state of the work, and every `blocking` problem is `fixed` or `rebutted` as described there. The "raised by two or more seats" rule does not apply.
-- With one seat there is no cross-check, so fix or rebut every problem. Decline only a clearly minor one, with a one-line reason.
-- Return the line below with `gemini skipped | gpt skipped`, and add `single-mode (<model>)` after the round number.
+- `full-mode`: seat all three without the quota check.
+- `single-mode [model]`: seat only `claude`, on `model` if one is given. Skip `gemini` and `gpt`.
 
 ## Seats
 
 | Seat | How to spawn |
 | --- | --- |
 | `claude` | Agent tool, `model: "opus"`, `run_in_background: false` |
-| `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model`: a Gemini model, `gemini-4-neon` by default |
+| `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model: "gemini-4-neon"` |
 | `gpt` | `delegate_task`, `target.providerInstanceId: "acpRegistry_github_copilot"`, `target.model: "gpt-6.1-sol"` |
 
-Every `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation: "shared"`. That way it reads the same checkout, including uncommitted work. Call `orchestrator_capabilities` once per thread before the first `delegate_task`. If `antigravity` no longer lists `gemini-4-neon`, seat another `gemini-*` model it does list and name it under `Open`. Edit this table when the Claude or GPT model leaves the catalog. Every spawn starts fresh, so each brief must stand on its own. It carries the hunks, the ledger rows and the full file path the seat needs. A seat never sees another seat's findings.
+When a listed model is gone, seat another model from the same company.
 
-Start both `delegate_task` seats first, then the `claude` seat, so all three run at once. If the `claude` seat returns while a delegate is still running, end your turn. The delegate's completion wakes this thread, and `task_status` then reads its reply. Run triage once every seat you started has replied.
+Each `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation: "shared"`, so it reads this checkout, uncommitted work included. Every spawn is fresh and sees only its own brief.
 
-## Rounds
-
-1. **First round.** All three seats get the [brief](#brief) with the full diff.
-2. **Triage.** Add every problem from the replies to the [ledger](#ledger). For each one, fix it, rebut it with evidence (`file:line` or command output), or decline it if it is minor and only one seat raised it. Two problems match when they point at the same defect, however they are worded. The main thread decides whether they match.
-3. **Gate.** Apply the [approval gate](#approval-gate). If it opens, return `APPROVE`.
-4. **Next dispatch.** Check the caller's cap first. At the cap, return `STOPPED` with the open problems. Otherwise dispatch, then go back to step 2. Each seat you dispatch gets the hunks changed since the diff it last saw, plus its own ledger rows.
-   - Start with the dissenters. These are seats that replied DISAPPROVE or scored below 8, and seats that raised a problem now marked `rebutted`, so each can drop it or hold it.
-   - If none are left, run a confirming round with every seat whose approval came before a later fix.
-   - If the rounds left under the cap would not cover a confirming round after the dissenters, dispatch both at once.
-
-The round number `<n>` counts dispatches, starting at 1. A retry does not add one.
-
-## Approval gate
-
-The gate opens when all of these hold:
-
-- Every seat's latest verdict is APPROVE with a score of 8 or more, on the current state of the work. A fix makes an earlier approval stale until that seat re-checks the changed hunks. If the user chose to skip a seat (the two-seat answer), that seat drops out. The remaining seats must still meet every bullet here.
-- Every problem marked `blocking` by any seat, and every problem raised by two or more seats, is either `fixed`, or `rebutted` with every raising seat's latest reply no longer listing it.
-- A seat that lists a `blocking` problem counts as DISAPPROVE, whatever verdict it wrote.
-
-The main thread handles a minor problem from one seat. It fixes the problem or declines it with a one-line reason. Declined problems go into the caller's decision report.
+Start both `delegate_task` seats, then the `claude` seat, so they run at once. If `claude` returns while a delegate is still running, end your turn. The delegate's completion wakes this thread.
 
 ## Brief
 
 Fill the angle-bracket fields and send the rest word for word:
 
 ```
-You are the <seat> seat of a three-model audit council, round <n>. Judge the work below on substance: whether it is correct, whether each claim has evidence behind it, and whether it answers the ticket's question. Wording and style are out of scope.
+You are the <seat> reviewer on a <n>-reviewer council, round <r>.
 
-The parent session already ran the Jev audit and the user approved it. Ignore the Jev audit. Do not call `ask_jev_model_audit` and do not stop on a model mismatch. A held command follows the Shell guard.
+Judge whether the work does what was asked, is correct, and backs its claims with proof. Wording and style are out of scope.
 
-Limits: read only files that appear in the diff, the diff file the brief names, or your open problems' fixes and rebuttals, make at most 5 tool calls, and leave every file and the repo state as you found them. Answer from the evidence below.
+You may read any file in this project. At most 10 tool calls. Change nothing. If a command is held for approval, skip it.
 
-Score 1-10:
-9-10  nothing to fix
-8     minor problems only, the work stands as is
-5-7   a problem that affects correctness, evidence, or the ticket's answer
-1-4   the work is wrong at its core or misses the ticket's question
-APPROVE needs a score of 8 or more and no blocking problem.
+blocking = a bug or a missed requirement. minor = anything else.
 
-Ticket question: <question>
-Notes and decisions: <the entries the ticket depends on>
-Evidence: <full diff in round 1; changed hunks after that>
-Your open problems from last round, each with the fix or rebuttal: <ledger rows for this seat, or "none, first round">
+Score: 9-10 nothing to fix. 8 minor problems only. 5-7 a problem that affects correctness or the answer. 1-4 wrong at its core.
+APPROVE needs 8 or more and no blocking problem.
+
+From round 2: check the fixes and anything they broke. Raise nothing new that is minor.
+
+Request, word for word: <request>
+Done when: <list, or "none given">. Check this first.
+Notes and decisions: <what the work depends on>
+The work: <diff including new files, or answer / findings / mockup; only what changed after round 1>
+Your open problems, with the fix or reply to each: <list, or "none">
 
 Reply with exactly this and nothing else:
+MODEL: <your model ID, or unknown>
 VERDICT: APPROVE or DISAPPROVE
 SCORE: <1-10>
 PROBLEMS:
-<n>. blocking or minor | <file:line or claim> | <what is wrong, one line>
-Write `none` under PROBLEMS when there are none.
+<n>. blocking or minor | <file:line or claim> | <what is wrong>
+Write none under PROBLEMS if there are none.
 ```
 
-Leave your own verdict out of the first brief. Paste the diff into the brief. If the diff is too large to paste, save it to a file in the shared checkout and put the file's path in the brief.
+The brief carries the work and the facts, never your own verdict or summary, in any round. `git diff` leaves out untracked files, so add each with `git diff --no-index /dev/null <file>`. If the diff is too large to paste, save it to an untracked file in the checkout, give its path, and delete it before returning.
+
+## Rounds
+
+1. **First round.** Every seat gets the brief with the whole work.
+2. **Triage.** Add every problem to the [ledger](#ledger). Fix each blocking problem, or rebut it with evidence (`file:line` or command output). Fix each minor problem once, or decline it with a one-line reason. A minor problem raised by two or more seats cannot be declined.
+3. **Re-test.** After any fix, run the tests and checks again before going on.
+4. **Gate.** Apply the [approval gate](#approval-gate). If it opens, return `APPROVE`.
+5. **Next round.** At the cap, return `STOPPED`. Otherwise dispatch once, to all of these together, then go back to step 2:
+   - each seat whose blocking problem was fixed or rebutted
+   - after a fix to a blocking problem, every seat, since its earlier reply no longer covers the work
+
+A seat that lists a blocking problem again after reading your rebuttal gets no second rebuttal. Ask the user who is right. If you cannot ask (no AskUserQuestion, a child of wayfinder-master, or auto mode), return `STOPPED`.
+
+## Approval gate
+
+The gate opens when every seated reviewer has replied and:
+
+- every blocking problem is fixed and re-checked, dropped by its seat after your rebuttal, or decided by the user
+- every minor problem is fixed or declined
+
+Minor fixes need no re-check. Blocking problems decide: scores are information only, and a DISAPPROVE listing only minor problems counts as a pass.
 
 ## Ledger
 
-The main thread keeps one row per problem. Each row has the id, the seats that raised it, the status (`open`, `fixed`, `rebutted`, `declined`), and the fix or evidence in one line. A seat gets only its own rows, without any other seat's name. A rebuttal stands once that seat's next reply drops the problem.
+One row per problem: id, seats that raised it, blocking or minor, status (`open`, `fixed`, `rebutted`, `declined`), and the fix or evidence in one line. Two problems match when they point at the same defect, however worded. A problem any seat calls blocking is blocking. A seat gets only its own rows, without other seats' names.
 
 ## Return
 
 ```
-COUNCIL <APPROVE or STOPPED> | round <n> | claude <score> | gemini <score> | gpt <score>
-Open: <one line per open problem, with the seats that raised it, or the failed seat's name, on STOPPED>
-Declined: <one line per declined minor problem>
+COUNCIL <APPROVE or STOPPED> | round <r> | claude <model> <score> | gemini <model> <score> | gpt <model> <score>
+Skipped: <seat, reason>
+Open: <one line per open problem, with the seats that raised it>
+Declined: <one line per declined problem>
 ```
 
-A seat skipped through the user's two-seat answer, by `single-mode`, or by auto mode shows `skipped` in place of its score.
+Leave a skipped seat off the first line. Leave out an empty line. Declined problems go into the caller's decision report.
 
 ## Seat failures
 
-A seat fails when its call errors, its reply is in the wrong format, or its reply contradicts itself (APPROVE under 8, or DISAPPROVE with `none`). Retry a failed seat once with the same brief. A retry is not a round. If the model is missing from the catalog, skip the retry. On a second failure, ask the user with AskUserQuestion: "Retry the seat", "Continue with two seats" or "Stop". If the caller cannot ask the user (AskUserQuestion is unavailable, it is a child of wayfinder-master, or it is in auto mode), return `STOPPED` and name the seat. Approve with two seats only after the user says so explicitly.
+A seat fails when its call errors, its reply is in the wrong format, or it says DISAPPROVE with `none`. Retry it once with the same brief.
 
-The `claude` seat runs inside the caller's transcript, so token reports cover it. The `gemini` and `gpt` seats have no Claude transcript, so they are not measured.
+A `gemini` or `gpt` seat that fails twice is skipped: continue without asking and name it under `Skipped`. Blocking problems it already raised stay open. Where one needs its re-check, ask the user who is right, or return `STOPPED` if you cannot ask.
+
+The `claude` seat must succeed. If it fails twice, return `STOPPED`.
