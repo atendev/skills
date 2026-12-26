@@ -24,12 +24,6 @@ fi
 
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
-if ! grep -qxF ".agent-state.md" .gitignore 2>/dev/null; then
-  [ -s .gitignore ] && [ -n "$(tail -c 1 .gitignore)" ] && echo >> .gitignore
-  echo ".agent-state.md" >> .gitignore
-  echo "wrote   .gitignore entry for .agent-state.md"
-fi
-
 case "$SKILL" in
   "$HOME"/*) SCRIPT="\$HOME/${SKILL#"$HOME"/}/publish-map.sh" ;;
   *) SCRIPT="$SKILL/publish-map.sh" ;;
