@@ -29,14 +29,28 @@ By default, call `get_usage` (jev-toolbox MCP server) and seat what `council.sea
 | Seat | How to spawn |
 | --- | --- |
 | `claude` | Agent tool, `model: "opus"`, `run_in_background: false` |
-| `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model: "gemini-4-neon"` |
+| `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model: "gemini-4-neon"`, `runtimeMode: "full-access"` |
 | `gpt` | `delegate_task`, `target.providerInstanceId: "acpRegistry_github_copilot"`, `target.model: "gpt-6.1-sol"` |
 
 Call `orchestrator_capabilities` once per thread before the first `delegate_task`. When a listed model is gone, seat another model from the same company.
 
 Each `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation: "shared"`, so it reads this checkout, uncommitted work included. Every spawn is fresh and sees only its own brief.
 
+The `gemini` seat needs `full-access`: Antigravity otherwise waits for a human click and stalls. If T3 rejects it as above the caller's mode, spawn the seat with `auto-accept-edits`.
+
 Start both `delegate_task` seats, then the `claude` seat, so they run at once. If `claude` returns while a delegate is still running, end your turn. Each delegate's completion wakes this thread; read its reply with `task_status`. Start triage, and change no files, only once every seat you started has replied or been skipped.
+
+## Usage limit
+
+Before each round, run:
+
+```
+bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py
+```
+
+On `OK` or `UNKNOWN`, go on. A `USAGE NOTICE` or `WRAPUP` (93%) means dispatch nothing new, retries included, but let running seats reply and finish triage. A `USAGE LIMIT NEAR` notice, a spawn denied by usage-hook or `STOP` (97%) means also stop every running delegate seat with `task_cancel`.
+
+If the gate opens on the replies in hand, return `APPROVE`. Otherwise return `COUNCIL LIMIT` with the open problems and follow the caller's usage-limit steps. With no caller, follow the notice's own, or with no notice, schedule your own resume with `schedule_task` once at the reset plus 2 minutes, bound to this thread. A limit is not a seat failure, and a round whose replies you cancelled is not used.
 
 ## Brief
 
@@ -101,8 +115,9 @@ One row per problem: id, seats that raised it, blocking or minor, status (`open`
 ## Return
 
 ```
-COUNCIL <APPROVE or STOPPED> | round <r> | claude <model> <score> | gemini <model> <score> | gpt <model> <score>
+COUNCIL <APPROVE, STOPPED or LIMIT> | round <r> | claude <model> <score> | gemini <model> <score> | gpt <model> <score>
 Skipped: <seat, reason>
+Resets: <ISO time, on LIMIT>
 Open: <one line per open problem, and per blocking problem fixed or rebutted but not re-checked, with the seats that raised it>
 Declined: <one line per declined problem>
 ```

@@ -50,7 +50,8 @@ Link each skill under the folder name it already has. Some skills call scripts a
 ## Skills that depend on others
 
 - `wayfinder-runner` calls `council-audit`, so install the two together.
-- `council-audit` needs T3 Code's `delegate_task` tool and the Jev toolbox's `get_usage` tool.
+- `wayfinder-master` runs `council-audit`'s `scripts/usage-level.py`, so install them together.
+- `council-audit` needs T3 Code's `delegate_task` tool and the Jev toolbox: its `get_usage` tool, and `usage-probe.ts` under `~/tools/jev-toolbox` run with `bun`.
 - `handoff` and `session-pickup` work as a pair. Starting a new thread needs T3 Code.
 - The wayfinder skills expect a `.plan/` folder in your project to track maps and tickets.
 - `worldbuild` needs the `grilling` skill.

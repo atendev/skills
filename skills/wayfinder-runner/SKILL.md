@@ -99,6 +99,14 @@ The first two answers permit the `wip:` commit. The commit question still covers
 
 The ticket stays claimed. If `ready.py` shows the claim on a branch, check it out, or a new branch from it if another worktree holds it. Read `## Handoff` and the files it names, and continue. Start a new council for the remaining rounds. Delete the section in the commit that records the resolution.
 
+## Usage limit
+
+Claude usage is near its limit when a `USAGE NOTICE` (93%) or `USAGE LIMIT NEAR` (97%) arrives, usage-hook denies a spawn, or the council returns `COUNCIL LIMIT`. At 93%, finish the current step. At 97%, finish only the edit in hand. Either way, start no new step, spawn nothing and do not ask the user what to do.
+
+Running alone, write `## Handoff` as in [Context limit](#context-limit), with a `Limit reset: <ISO time>` line, but leave everything uncommitted in this checkout. Then follow the notice: run the `handoff` skill, schedule the resume it describes, and end your turn. Without a notice, schedule that resume yourself: `schedule_task` once at the reset plus 2 minutes, bound to this thread.
+
+[Picking up](#picking-up) after a limit starts with the check in `council-audit`'s Usage limit section. On `WRAPUP` or `STOP`, the limit still holds: running alone, schedule the resume for the new reset and end your turn; as a child, return the limit `HANDOFF` again.
+
 ## Auto mode
 
 Auto mode is on when the message that starts this skill includes `auto-mode`. The agent then makes each decision itself and has it audited, with these still waiting for the user: design approval, a prototype's reaction, hands-on manual steps, merging to the default branch, and the stop rules.
@@ -121,11 +129,12 @@ A thread whose message says it is a child of a wayfinder-master runs this skill 
 - No CI. Push without forcing. If the repo works through PRs, open one against `wayfinder/<slug>-master` and link it.
 - Record the resolution, commit, push, and return `DONE`.
 - When the ticket needs the user (design approval, a prototype reaction, a hands-on step, a build map's ticket list, or a question marked needs the user), ask in your own thread. If no answer can come, return `WAITING` with what you need.
+- On a [usage limit](#usage-limit), commit the work as `wip:` with the `## Handoff` section and its `Limit reset:` line, return `HANDOFF` with a `Limit:` line, and end your turn. Skip the notice's own steps: the master waits for the reset.
 - When the council returns `STOPPED`, or on a failure you cannot explain, return `STOPPED`.
 - Wait inside your turn for background work. End a turn only with a status word, or with `REVIEWING` while council replies are pending: each reply wakes this thread.
 - For context checks use the tag form from your brief's `printf` line. On `HANDOFF`, write the handoff, return `HANDOFF` and end your turn.
 
-Report, at most 6 lines plus the surfaced list:
+Report, at most 7 lines plus the surfaced list:
 
 ```
 <STATUS> | <ticket name> | branch <branch> | sha <sha or -> | audit <verdict, round, each seat that ran with its model and score, skipped seats, declined count>
@@ -135,6 +144,7 @@ PR: <url or ->
 Decision: <one-line Decisions pointer, on DONE>
 Problems: <one line each, on STOPPED>
 Needs: <what the user must do, on WAITING>
+Limit: resets <ISO time>, on a usage-limit HANDOFF
 Surfaced: <title | type | blocked-by ticket names>, one per line, on DONE
 ```
 

@@ -32,7 +32,7 @@ Everything else stays the same, including the routing in Loop step 2, the active
 
 ## Loop
 
-1. **Pick a batch.** Run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --run <run>` and read its `slots free:` line. It counts only this run's children. A child frees its slot when its turn ends, unless it ended on `REVIEWING`, or when it is cancelled. A child you cancelled yourself is free even if the script still counts it. The batch size is the number of free slots, at most 3. If no slot is free, tell the user which of this run's children hold them and end the turn. The **pace check** below runs on every pass, before that message, and the warning goes into it. It only warns and never changes the batch size or ends the turn. Call `get_usage` and read the `claude` `seven_day` window. The week's elapsed share is `1 - (resetsAt - now) / 7 days`. If `utilization` is more than 0.10 above that share, add one line to your next message: weekly used, week elapsed, and the reset time. Warn at most once per batch. If `get_usage` errors, skip the check. Run `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>` and take that many `READY` tickets. `GIVEN UP` tickets wait for the user to ask, then resume as [Escalation](#escalation) describes instead of steps 2 and 3.
+1. **Pick a batch.** Run the [Usage check](#usage-check) first. Then run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --run <run>` and read its `slots free:` line. It counts only this run's children. A child frees its slot when its turn ends, unless it ended on `REVIEWING`, or when it is cancelled. A child you cancelled yourself is free even if the script still counts it. The batch size is the number of free slots, at most 3. If no slot is free, tell the user which of this run's children hold them and end the turn. The **pace check** below runs on every pass, before that message, and the warning goes into it. It only warns and never changes the batch size or ends the turn. Call `get_usage` and read the `claude` `seven_day` window. The week's elapsed share is `1 - (resetsAt - now) / 7 days`. If `utilization` is more than 0.10 above that share, add one line to your next message: weekly used, week elapsed, and the reset time. Warn at most once per batch. If `get_usage` errors, skip the check. Run `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>` and take that many `READY` tickets. `GIVEN UP` tickets wait for the user to ask, then resume as [Escalation](#escalation) describes instead of steps 2 and 3.
 2. **Pick each child's model.** The ticket's `type:` sets the default:
    - research: `claude-sonnet-5-6`, medium effort
    - task: `claude-sonnet-5-6`, medium effort
@@ -47,13 +47,36 @@ Everything else stays the same, including the routing in Loop step 2, the active
 5. **Answer each report** as it arrives. Each one starts with a status word:
    - `DONE`: mark the ticket done and wait for the rest of the batch.
    - `STOPPED`: run [Escalation](#escalation).
-   - `HANDOFF`: run [Handoff](#handoff).
+   - `HANDOFF`: with a `Limit:` line, go to [Usage limit](#usage-limit). Otherwise run [Handoff](#handoff).
    - `WAITING`: tell the user what it needs and link its thread. The ticket stays claimed and open. When that child later returns `DONE`, merge it with the next batch, or on its own if there is none.
    - `QUESTIONS`: put the child's questions, options and recommendations into one `AskUserQuestion`, then send the answers to the child with `t3_thread_send`.
    - `REVIEWING`: the child is waiting on its council and wakes itself. Leave it. If its council tasks have ended and it has no active run, treat it as **No status word**.
-   - **No status word**: a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). After two reminders, treat it as `STOPPED`. Otherwise, if no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF, WAITING, QUESTIONS or REVIEWING." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run or is `REVIEWING`.
+   - **No status word**: if its last message or failed run reports a usage limit, it may have written no handoff, so do not replace or remind it: go to [Usage limit](#usage-limit). Otherwise, a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). After two reminders, treat it as `STOPPED`. Otherwise, if no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF, WAITING, QUESTIONS or REVIEWING." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run or is `REVIEWING`.
 6. **Merge the batch** when every ticket in it is `DONE`, given up, or `WAITING`. Run [Batch merge](#batch-merge).
 7. **Repeat** from step 1 until the frontier is empty or the user ends the run. Then run [Batch merge](#batch-merge) for any `DONE` child not yet merged, run [Session end](#session-end) and write the final report.
+
+## Usage check
+
+Run this before every batch, [Escalation](#escalation) resume and [Handoff](#handoff) replacement. Do not ask the user about it.
+
+```
+bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py
+```
+
+- `OK`: go on.
+- `WRAPUP` (93%) or `STOP` (97%): go to [Usage limit](#usage-limit).
+- `UNKNOWN`: start or resume at most one child, and tell the user the check failed.
+
+## Usage limit
+
+Use this when the usage check says `WRAPUP` or `STOP`, a usage-hook notice or denial reaches this thread, or a child hits the limit. Never ask the user whether to wait. These steps replace the notice's own. At 93%, first finish the step in hand. At 97%, finish only the edit in hand.
+
+1. Start and resume no children. Running children return their own limit `HANDOFF`.
+2. Commit the map edits on the master branch. Run the `handoff` skill, adding to the note each ticket waiting on the reset, its `childThreadId`, branch and SHA, and whether it returned a limit `HANDOFF`.
+3. Call `schedule_task` once for this reset: `schedule` `{"type":"once","runAt":"<reset + 2 minutes>"}`, `bindToCurrentThread: true`, prompt "The usage limit has reset. Continue this wayfinder-master run: run `session-pickup` from .handoff/wfm-<slug>.md, then the Usage check." If the reset time is unknown or the call fails, tell the user to resume this thread after the reset.
+4. Tell the user in one line when the run resumes, and end your turn.
+
+After the reset, run the usage check. Replace each child that returned a limit `HANDOFF` as [Handoff](#handoff) describes. Resume each child that stopped without one in its own thread with `t3_thread_send`: "The usage limit has reset. Continue your ticket and return a status word." Neither counts as an attempt or toward the four handoffs.
 
 ## Child brief
 
@@ -119,7 +142,7 @@ If the user asks you to keep retrying a stopped ticket, each request buys one re
 
 ## Handoff
 
-`HANDOFF` means the child passed 200k tokens of context, committed its work, and wrote a `## Handoff` section into the ticket on its branch. A fresh thread that starts from that section costs less per turn than the old one. Handle it without asking the user:
+A `HANDOFF` without a `Limit:` line means the child passed 200k tokens of context, committed its work, and wrote a `## Handoff` section into the ticket on its branch. A fresh thread that starts from that section costs less per turn than the old one. Handle it without asking the user:
 
 1. Call `delegate_task` with the old child's model, effort, role and `isolation: "worktree"`, a title of `<ticket name> (handoff <n>)`, and the [Child brief](#child-brief) with this line added at its end: "Pick up the `## Handoff` section in the ticket on branch `<branch>` at `<sha>`. Create a new branch from it, because the old worktree still holds that branch."
 2. Replace the ticket's `taskId` and `childThreadId` with the new ones. From now on, Escalation acts on the new thread.
