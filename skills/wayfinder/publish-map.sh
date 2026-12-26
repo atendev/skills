@@ -20,6 +20,7 @@ COMMON="$(git rev-parse --git-common-dir)"
 LOCK="$COMMON/wayfinder-publish.lock"
 TMP="$(mktemp -d)"
 EMPTY="$(git hash-object -t tree /dev/null)"
+COMMITTING="$(git symbolic-ref -q --short HEAD || true)"
 
 lock() {
   i=0
@@ -81,7 +82,7 @@ merged() {
   blob "$3" "$4" "$TMP/new"
   case "$4" in
     */map.md)
-      case "$(git symbolic-ref -q --short HEAD)" in
+      case "$COMMITTING" in
         wayfinder/*-[0-9][0-9][0-9]) decisions ticket "$TMP/base" "$TMP/new" "$TMP/published" ;;
         *) decisions owner "$TMP/base" "$TMP/published" "$TMP/new" ;;
       esac > "$TMP/map"
