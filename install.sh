@@ -335,11 +335,12 @@ plan_row() {
 }
 
 # render_plan "PLAN" turns the link-skills dry-run text into a short checklist.
-# It sets PLAN_LINKS and PLAN_NOTES to the counts the script reported.
+# It sets PLAN_LINKS, PLAN_NOTES and PLAN_BROKEN to the counts the script reported.
 render_plan() {
   local line rest dest hub="" skip=0 conflicts=0 owns=0
   PLAN_LINKS=0
   PLAN_NOTES=0
+  PLAN_BROKEN=0
   printf '  %s✓%s will be created    %s○%s already in place    %s!%s left alone\n\n' \
     "$GREEN" "$RESET" "$DIM" "$RESET" "$YELLOW" "$RESET"
   while IFS= read -r line; do
@@ -349,6 +350,7 @@ render_plan() {
     fi
     case "$line" in
       "" | "Conflicts and own copies"* | "Dry run"*) ;;
+      *" broken link(s) "*) PLAN_BROKEN="${line%% *}" ;;
       "Hub: "*) hub="${line#Hub: }"; hub="${hub%% (*}" ;;
       "Add to hub from "*)
         printf '  %sGlobal skills folder%s  %s%s%s\n' "$BOLD" "$RESET" "$DIM" "$(short_path "$hub")" "$RESET" ;;
@@ -374,7 +376,7 @@ render_plan() {
             printf '    %s○%s %sreads the global folder itself%s\n' "$DIM" "$RESET" "$DIM" "$RESET" ;;
           stale\ *)
             rest="${rest#stale}"; rest="${rest#"${rest%%[![:space:]]*}"}"
-            plan_row "$YELLOW" "!" "$(basename "${rest%% -> *}")" "broken link, left in place" ;;
+            plan_row "$YELLOW" "!" "$(basename "${rest%% -> *}")" "broken link, will be removed" ;;
           conflict\ *)
             rest="${rest#conflict}"; rest="${rest#"${rest%%[![:space:]]*}"}"
             plan_row "$YELLOW" "!" "$(basename "${rest%% -> *}")" "link points somewhere else, left alone" ;;
@@ -400,6 +402,7 @@ render_plan() {
   done <<< "$1"
   printf '\n  Will create %s link(s)' "$PLAN_LINKS"
   (( PLAN_NOTES == 0 )) || printf ' and add %s note(s)' "$PLAN_NOTES"
+  (( PLAN_BROKEN == 0 )) || printf ' and remove %s broken link(s)' "$PLAN_BROKEN"
   printf '.'
   if (( conflicts + owns > 0 )); then
     printf ' %s%s left alone.%s' "$YELLOW" "$((conflicts + owns))" "$RESET"
@@ -605,7 +608,7 @@ main() {
   stage "Confirm and install"
   local AI_ARG="none"
   (( CHOSEN_AI_COUNT == 0 )) || AI_ARG="$(join_csv "${CHOSEN_AI[@]}")"
-  local CMD=(bash "$LINK_SCRIPT" --from "$REPO_DIR/skills" --only "$ONLY_CSV" --ai "$AI_ARG")
+  local CMD=(bash "$LINK_SCRIPT" --from "$REPO_DIR/skills" --only "$ONLY_CSV" --ai "$AI_ARG" --prune)
   for (( i = 0; i < EXTRA_COUNT; i++ )); do
     CMD[${#CMD[@]}]="--tool-dir"
     CMD[${#CMD[@]}]="${EXTRA_DIRS[$i]}"
@@ -615,7 +618,7 @@ main() {
   local plan run_out
   plan="$("${CMD[@]}" --dry-run)" || die "The plan failed. See the message above."
   render_plan "$plan"
-  if (( PLAN_LINKS == 0 && PLAN_NOTES == 0 && FORCE_SCREENS == 0 )); then
+  if (( PLAN_LINKS == 0 && PLAN_NOTES == 0 && PLAN_BROKEN == 0 && FORCE_SCREENS == 0 )); then
     say "Everything you picked is already in place. Nothing to change."
     printf '\n'
     run_out="$plan"
@@ -644,6 +647,7 @@ main() {
   fi
   [[ -z "$created" ]] || say "$created"
   [[ -z "$rule_added" ]] || say "$rule_added"
+  printf '%s\n' "$run_out" | grep -E '^Removed [0-9]+ broken link' | while IFS= read -r line; do say "$line"; done || true
 
   linked="$(printf '%s\n' "$run_out" | awk '
     /^  link / {

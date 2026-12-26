@@ -342,14 +342,22 @@ phys_in() {
   )
 }
 
-# True if DEST is a broken link that points straight into the hub or library.
+# True if DEST is a broken link that points straight into the hub, the default
+# hub or the library.
 is_stale() {
   local dest="$1" dir parent
   [ -L "$dest" ] && [ ! -e "$dest" ] || return 1
   dir=$(dirname "$dest")
   parent=$(phys_in "$dir" "$(dirname "$(readlink "$dest")")")
   [ -n "$parent" ] || return 1
-  [ "$parent" = "$(phys_in / "$HUB")" ] || [ "$parent" = "$(phys_in / "$HOME/.agents/library")" ]
+  [ "$parent" = "$(phys_in / "$HUB")" ] ||
+    [ "$parent" = "$(phys_in / "$HOME/.agents/skills")" ] ||
+    [ "$parent" = "$(phys_in / "$HOME/.agents/library")" ]
+}
+
+# True if the link DEST already points at TARGET, which may not exist yet.
+points_at() {
+  [ -L "$1" ] && [ "$(phys_in "$(dirname "$1")" "$(readlink "$1")")" = "$(phys_in / "$2")" ]
 }
 
 add_stale() {
@@ -373,13 +381,13 @@ plan_pair() {
   esac
   SEEN="$SEEN$dest|"
   # A link into the hub that --from is about to fill is not broken for long.
-  if is_stale "$dest" && { [ -z "$future" ] || [ "$(readlink "$dest")" != "$target" ]; }; then
+  if is_stale "$dest" && { [ -z "$future" ] || ! points_at "$dest" "$target"; }; then
     add_stale "$dest"
     [ "$PRUNE" -eq 0 ] || add_link "$dest" "$target"
     return 0
   fi
   decide "$dest" "$target" "$future"
-  if [ "$STATE" = conflict ] && [ -n "$future" ] && [ "$(readlink "$dest")" = "$target" ]; then
+  if [ "$STATE" = conflict ] && [ -n "$future" ] && points_at "$dest" "$target"; then
     STATE="ok"
   fi
   case "$STATE" in
