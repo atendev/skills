@@ -12,7 +12,7 @@ My collection of skills for AI coding agents such as Claude Code. Each skill is 
 - **handoff.** Saves unfinished work to a note in `.handoff/`, and can continue it in a new T3 thread.
 - **session-pickup.** Resumes work from a handoff note without redoing it.
 - **youtube-breakdown.** Fetches a YouTube transcript and turns it into a short breakdown with a TL;DR, key points and timestamps.
-- **apple.** Applies Apple's Human Interface Guidelines, with exact numbers for tap targets, type sizes, spacing, safe areas and contrast.
+- **apple.** Design rules for Apple platforms from Apple's Human Interface Guidelines: target and text sizes, contrast, Liquid Glass, components and colors. You call it with `/apple`.
 - **link-skills.** Keeps one global skills folder and links it into every AI tool you have installed. The agent calls it when a skill is missing from a tool or after you add a skill.
 
 ## Install
