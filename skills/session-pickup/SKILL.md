@@ -13,7 +13,7 @@ A note on disk does not make it the task: if the user asks for something unrelat
 
 ## Steps
 
-1. **Find the note.** Use the path or task the message names. Otherwise look in `.handoff/` at the top of the working folder: one note, use it; several, list them and ask. An old `.agent-state.md` in the project root counts as a note.
+1. **Find the note.** Use the path or task the message names. Otherwise look in `.handoff/` at the top of the working folder: one note, use it; several, list them and ask; none, use an old `.agent-state.md` in the project root if there is one.
    With no note, fall back to the predecessor's T3 thread (`t3_thread_read` in small pages, last messages first), then `git log` and the working tree. If none of these hold anything, say there is nothing to pick up and stop.
 2. **Check the place.** Work in the folder and on the branch the note names. If either is gone or differs, say so before changing files.
 3. **Check what survived.** Native subagents and background commands died with the old thread; restart those the note lists, with what they had already passed. Check listed delegated tasks and threads with `t3_thread_read`.
