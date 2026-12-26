@@ -9,7 +9,8 @@ macOS has no private desktop session to start on the user's account. Anything op
 `simctl` drives a simulated device without the Simulator app's window. Do not run `open -a Simulator`. Use a device you create, so the user's own simulators are left alone.
 
 ```bash
-xcrun simctl list devicetypes runtimes
+xcrun simctl list devicetypes
+xcrun simctl list runtimes
 udid=$(xcrun simctl create agent-test <devicetype-id> <runtime-id>)
 xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid"

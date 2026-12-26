@@ -17,10 +17,11 @@ sleep 5
 spectacle -b -n -f -o "$OUT/shot.png"  # full capture of the virtual output
 TASK
 chmod +x "$VD/task.sh"
+SOCK="wl-agent-$$"; echo "socket=$SOCK start=$(date '+%F %T')"   # note both for later
 env -u WAYLAND_DISPLAY -u DISPLAY -u KDE_FULL_SESSION \
   XDG_CONFIG_HOME="$VD/config" XDG_DATA_HOME="$VD/data" XDG_CACHE_HOME="$VD/cache" \
   XDG_STATE_HOME="$VD/state" OUT="$VD" \
-  timeout -k 5 60 dbus-run-session -- kwin_wayland --virtual --socket "wl-agent-$$" \
+  timeout -k 5 60 dbus-run-session -- kwin_wayland --virtual --socket "$SOCK" \
   --width 1920 --height 1080 --no-lockscreen --xwayland "$VD/task.sh"
 ```
 
@@ -34,7 +35,7 @@ Then read `$VD/shot.png` with your image reader.
 - Keep the `dbus-update-activation-environment` line. Without it, services the private bus starts, such as the desktop portal, find no display and crash, and the user gets the crash reports.
 - Keep the real `XDG_RUNTIME_DIR` for the socket. The socket name must be your own, never `wayland-0` or `wayland-1`.
 - **Never `pkill kwin`**: it hits the user's real compositor.
-- **Never `kill $PPID` or any parent PID from `task.sh`.** KWin hands the script off, so its parent is the user's `systemd --user`, and killing that logs out the whole real session. Let `timeout` end the session, or kill the one `kwin_wayland` that `pgrep -af "socket wl-agent-$$"` shows.
+- **Never `kill $PPID` or any parent PID from `task.sh`.** KWin hands the script off, so its parent is the user's `systemd --user`, and killing that logs out the whole real session. Let `timeout` end the session, or kill the one `kwin_wayland` that `pgrep -af "socket <socket>"` shows.
 
 ## Input
 
@@ -44,15 +45,15 @@ Then read `$VD/shot.png` with your image reader.
 
 ## Cleanup
 
-Every run ends with both checks:
+Every run ends with these checks. `<socket>` and `<start>` are what the recipe printed, since a later shell call does not keep its variables.
 
 ```bash
 pgrep -a kwin    # only the user's own compositor is left
 grep -lsz "^OUT=$VD$" /proc/[0-9]*/environ    # prints nothing
-coredumpctl list --since "-5 min"               # nothing crashed during your session
+coredumpctl list --since "<start>"             # nothing crashed during your session
 ```
 
-A PID from the second check belongs to your session: kill that PID.
+A PID from the `grep` belongs to your session: kill that PID.
 
 If the user's global shortcuts stop working, mark each one present again instead of restarting KWin:
 
