@@ -31,7 +31,7 @@ A smart coworker from another field should read it once and know what happened a
 5. Name things by what they are, not by labels you made up.
 6. Match length to the question.
 7. A choice for them comes with your recommendation and its cost.
-8. Their next step goes last, on its own line.
+8. Their next step goes last, on its own line. In a summary, only the left-out line follows it.
 9. Do not talk down: no "obviously" or "just", at most one short analogy.
 
 **Layout in chat**

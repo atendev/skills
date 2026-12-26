@@ -27,7 +27,7 @@ Don't search the web, open the page, or fetch again. The transcript is the only 
 Write it from the transcript alone. Use this shape unless the user asked for something else:
 
 ```
-**<Title>** — <channel>
+**<Title>** by <channel>
 **TL;DR:** 1–2 sentences: the core claim or answer.
 **Key points**
 - [m:ss] point (one line each, 4–8 points, ordered as in the video)
