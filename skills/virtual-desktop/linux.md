@@ -17,7 +17,7 @@ sleep 5
 spectacle -b -n -f -o "$OUT/shot.png"  # full capture of the virtual output
 TASK
 chmod +x "$VD/task.sh"
-SOCK="wl-agent-$$"; echo "socket=$SOCK start=$(date '+%F %T')"   # note both for later
+SOCK="wl-agent-$$"; echo "vd=$VD socket=$SOCK start=$(date '+%F %T')"   # note these for later
 env -u WAYLAND_DISPLAY -u DISPLAY -u KDE_FULL_SESSION \
   XDG_CONFIG_HOME="$VD/config" XDG_DATA_HOME="$VD/data" XDG_CACHE_HOME="$VD/cache" \
   XDG_STATE_HOME="$VD/state" OUT="$VD" \
@@ -27,7 +27,7 @@ env -u WAYLAND_DISPLAY -u DISPLAY -u KDE_FULL_SESSION \
 
 KWin does not exit when `task.sh` ends, so the command returns when `timeout` fires, with status 124. Set the limit to fit the work.
 
-Then read `$VD/shot.png` with your image reader.
+Then read `shot.png` in that folder with your image reader.
 
 ## Isolation
 
@@ -45,11 +45,11 @@ Then read `$VD/shot.png` with your image reader.
 
 ## Cleanup
 
-Every run ends with these checks. `<socket>` and `<start>` are what the recipe printed, since a later shell call does not keep its variables.
+Every run ends with these checks. `<vd>`, `<socket>` and `<start>` are what the recipe printed, since a later shell call does not keep its variables.
 
 ```bash
 pgrep -a kwin    # only the user's own compositor is left
-grep -lsz "^OUT=$VD$" /proc/[0-9]*/environ    # prints nothing
+grep -lsz "^OUT=<vd>$" /proc/[0-9]*/environ    # prints nothing
 coredumpctl list --since "<start>"             # nothing crashed during your session
 ```
 
