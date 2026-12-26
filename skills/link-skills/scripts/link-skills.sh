@@ -329,6 +329,42 @@ decide() {
   fi
 }
 
+# Physical path of PATH as seen from DIR. PATH itself may be gone, as long as
+# its parent folder exists.
+phys_in() {
+  (
+    cd -P "$1" 2>/dev/null || exit 0
+    if cd -P "$2" 2>/dev/null; then
+      pwd -P
+    elif cd -P "$(dirname "$2")" 2>/dev/null; then
+      printf '%s/%s\n' "$(pwd -P)" "$(basename "$2")"
+    fi
+  )
+}
+
+# True if DEST is a broken link that points straight into the hub or library.
+is_stale() {
+  local dest="$1" dir parent
+  [ -L "$dest" ] && [ ! -e "$dest" ] || return 1
+  dir=$(dirname "$dest")
+  parent=$(phys_in "$dir" "$(dirname "$(readlink "$dest")")")
+  [ -n "$parent" ] || return 1
+  [ "$parent" = "$(phys_in / "$HUB")" ] || [ "$parent" = "$(phys_in / "$HOME/.agents/library")" ]
+}
+
+add_stale() {
+  printf '  %-10s%s -> %s (broken)\n' "stale" "$1" "$(readlink "$1")"
+  STALE_LINKS[N_STALE]="$1"
+  N_STALE=$((N_STALE + 1))
+}
+
+add_link() {
+  printf '  %-10s%s -> %s\n' "link" "$1" "$2"
+  LINK_DESTS[N_LINK]="$1"
+  LINK_TARGETS[N_LINK]="$2"
+  N_LINK=$((N_LINK + 1))
+}
+
 # plan_pair DEST TARGET [FUTURE_PHYS]
 plan_pair() {
   local dest="$1" target="$2" future="${3:-}"
@@ -336,13 +372,19 @@ plan_pair() {
     *"|$dest|"*) return 0 ;;
   esac
   SEEN="$SEEN$dest|"
+  # A link into the hub that --from is about to fill is not broken for long.
+  if is_stale "$dest" && { [ -z "$future" ] || [ "$(readlink "$dest")" != "$target" ]; }; then
+    add_stale "$dest"
+    [ "$PRUNE" -eq 0 ] || add_link "$dest" "$target"
+    return 0
+  fi
   decide "$dest" "$target" "$future"
+  if [ "$STATE" = conflict ] && [ -n "$future" ] && [ "$(readlink "$dest")" = "$target" ]; then
+    STATE="ok"
+  fi
   case "$STATE" in
     link)
-      printf '  %-10s%s -> %s\n' "link" "$dest" "$target"
-      LINK_DESTS[N_LINK]="$dest"
-      LINK_TARGETS[N_LINK]="$target"
-      N_LINK=$((N_LINK + 1))
+      add_link "$dest" "$target"
       ;;
     ok)
       [ "$CHANGES_ONLY" -eq 1 ] || printf '  %-10s%s -> %s\n' "ok" "$dest" "$target"
@@ -440,25 +482,17 @@ write_note() {
 }
 
 # plan_stale DIR
-# Records broken links in DIR that point straight into the hub or the library.
+# Records the broken links in DIR that no skill in the hub accounted for.
 plan_stale() {
-  local dir="$1" p raw parent hub library
-  hub=$(phys_dir "$HUB")
-  library=$(phys_dir "$HOME/.agents/library")
-  for p in "$dir"/*; do
-    [ -L "$p" ] && [ ! -e "$p" ] || continue
+  local p
+  for p in "$1"/*; do
     only_allows "$(basename "$p")" || continue
-    raw=$(readlink "$p")
-    parent=$(cd "$dir" && phys_dir "$(dirname "$raw")")
-    [ -n "$parent" ] || continue
-    [ "$parent" = "$hub" ] || [ "$parent" = "$library" ] || continue
+    is_stale "$p" || continue
     case "$SEEN" in
       *"|$p|"*) continue ;;
     esac
     SEEN="$SEEN$p|"
-    printf '  %-10s%s -> %s (broken)\n' "stale" "$p" "$raw"
-    STALE_LINKS[N_STALE]="$p"
-    N_STALE=$((N_STALE + 1))
+    add_stale "$p"
   done
 }
 

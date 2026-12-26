@@ -19,7 +19,7 @@ It edits these instruction files: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` an
 
 ## Steps
 
-1. Run `scripts/link-skills.sh` from this skill's folder with `--dry-run --changes-only` and any flags the user needs. It prints a plan and changes nothing.
+1. Run `<this skill's folder>/scripts/link-skills.sh`, keeping the project as the working directory, with `--dry-run --changes-only` and any flags the user needs. It prints a plan and changes nothing.
 2. If there is nothing to link, no note to add and no broken link, say so and stop. Still report any `conflict` or `own copy`.
 3. Explain the plan in plain words. Say how many links it will create, which instruction files get the note, which tools are affected, which broken links it found, and what it will leave alone.
 4. Ask the user before you run it for real. If there are broken links, ask whether to remove them too.
