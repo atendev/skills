@@ -32,7 +32,7 @@ Canon handling choices:
 
 Run after Step 1 (the notes are located) and before Step 2, on every auto-mode run. Ask with the host's structured question tool (`AskUserQuestion` in Claude Code). Put the default first in every question and label it `(Recommended)`. If the braindump names a specific setting value ("use fable", "audit with haiku"), pre-fill it and show it as already chosen in the first prompt's question text. The first prompt still runs. If the host has no structured question tool, ask the same questions as one numbered list with the defaults shown and accept "defaults" as the answer.
 
-1. **First prompt, one question.** "Run auto mode with the defaults?" List the defaults table in the question text in one line each. Options are "Use defaults (Recommended)" and "Customize". If settings are saved for this project, list those too, put "Same as last time (Recommended)" first, and drop the label from "Use defaults". On "Same as last time" or "Use defaults", go to Step 2.
+1. **First prompt, one question.** "Run auto mode with the defaults?" List the defaults table in the question text in one line each. Options are "Use defaults (Recommended)" and "Customize". If settings are saved for this project, list those too, put "Same as last time (Recommended)" first, and drop the label from "Use defaults". On "Same as last time" or "Use defaults", skip to item 4, then go to Step 2.
 2. **Second prompt, creative settings.** Four questions: grilling model, invention, canon handling, stub notes.
 3. **Third prompt, process settings.** Four questions: audit model, audit rounds, tree depth, draft gate.
 4. **Style guide.** Ask only if none is saved for this project and the notes contain one or the user mentioned one. Options are "No style guide (Recommended)" and its path.
@@ -66,7 +66,7 @@ Start one grilling subagent on the grilling model. Its brief:
 - Each answer carries a one-line reason, a source tag (`braindump`, `canon`, or `invented`), and the canon paths it relied on.
 - It keeps every answer consistent with the canon packet and with its own earlier answers. Under Stop on conflict, it reports a braindump conflict instead of answering, and the main thread stops and asks the user.
 
-Continue the same subagent across rounds with the host's message tool (`SendMessage` in Claude Code). Each round, send only the new questions and the earlier answers they depend on. Build the next round from its answers, as grilling would from a user's. After each round, save the settled answers to `_worldbuild/drafts/{name}.answers.md`. The loop is done when grilling's frontier is empty. Grilling's confirmation gate is met by the audit in Step D.
+Continue the same subagent across rounds with the host's message tool (`SendMessage` in Claude Code). Each round, send only the new questions and the earlier answers they depend on. Build the next round from its answers, as grilling would from a user's. After each round, save the category, mode, depth, and settled answers to `_worldbuild/drafts/{name}.answers.md`. The loop is done when grilling's frontier is empty. Grilling's confirmation gate is met by the audit in Step D.
 
 In the final round, the grilling subagent writes the draft. It follows Step 8's rules for title, Infobox facts, section headings, links, voice, and omissions, and any style guide. If stub notes are on, it also writes a stub for each new named entity the draft introduces, holding only settled facts and a line marking it as an auto-mode stub.
 
@@ -83,7 +83,7 @@ The auditor checks:
 - Tone, naming, and linking conventions that differ from the existing notes.
 - Tree branches the draft skipped at the chosen depth.
 
-It marks each problem `blocking` (a canon or rule break, or a skipped required branch) or `minor` (a small style point). It returns `APPROVE` when nothing is blocking, along with any minor points, and otherwise a numbered list of problems. Each problem quotes the draft sentence and cites the canon it breaks as `path:line`. Drop any canon objection that has no citation. Convention and coverage objections cite the note or tree branch they compare against.
+It marks each problem `blocking` (a canon or rule break, including a note that already covers this entity, or a skipped required branch) or `minor` (a small style point). It returns `APPROVE` when nothing is blocking, along with any minor points, and otherwise a numbered list of problems. Each problem quotes the draft sentence and cites the canon it breaks as `path:line`. Drop any canon objection that has no citation. Convention and coverage objections cite the note or tree branch they compare against.
 
 Send the problems to the grilling subagent. Minor points are fixed once and not rechecked, and never start another round. For blocking problems it revises, or disputes a problem by citing canon that supports its version. Send the auditor only the changed parts, the disputes, and its own open objections. Repeat until `APPROVE` or until the audit rounds (at most 5) run out. The auditor never edits the draft.
 
