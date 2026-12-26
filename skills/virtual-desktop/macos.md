@@ -1,6 +1,6 @@
 # macOS
 
-**Untested.** Everything here comes from Apple and tool documentation and has not run on a Mac. Check each command against its `--help` before relying on it, and tell the user what differed.
+**Untested.** Nothing here has run on a Mac. Check each command with `xcrun simctl help <subcommand>` or `tart <subcommand> --help` before relying on it, and tell the user what differed.
 
 macOS has no private desktop session to start on the user's account. Anything opened there, and `screencapture` run there, uses the real screen. Use one of these two routes.
 
@@ -21,11 +21,13 @@ xcrun simctl shutdown "$udid"
 xcrun simctl delete "$udid"
 ```
 
-Untested: every command, and that booting opens no window when the Simulator app is already running.
+Sources: Apple's [command line guide](https://developer.apple.com/documentation/xcode/interacting-with-devices-using-the-command-line) starts simulated devices with `simctl` and points to `xcrun simctl help`. WWDC19 session 418 and [NSHipster](https://nshipster.com/simctl/) cover `list`, `boot`, `io screenshot`, `shutdown` and `delete`, and WWDC19 names `create`, `install` and `launch`.
+
+Untested: every command. No source read gives the argument order of `create`, `install` or `launch`, or mentions `bootstatus`; those come from memory. That `boot` opens no window is inferred from the sources, not stated by them.
 
 ## Mac app: a macOS VM with Tart
 
-[Tart](https://tart.run/quick-start/) runs a macOS guest on Apple silicon. Installing it (`brew install openai/tools/tart`) and pulling an image (tens of GB) need the user's yes first.
+[Tart](https://tart.run/quick-start/), the source for these commands, runs a macOS guest on Apple silicon. Installing it (`brew install openai/tools/tart`) and pulling an image (tens of GB) need the user's yes first.
 
 ```bash
 tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest agent-test
