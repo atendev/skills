@@ -37,9 +37,9 @@ Start a new session in each tool so it finds the skills.
 
 ## How the linking works
 
-All skills live in one global folder, `~/.agents/skills`. Each installed AI tool gets one symlink (a shortcut to another folder) per skill, from its own `skills/` folder to the global folder. Skills that ship with a tool stay in that tool's folder and are never touched.
+All skills live in one global folder, `~/.agents/skills`. Each installed AI tool gets one symlink (a shortcut to another folder) per skill, from its own `skills/` folder to the global folder. Codex reads the global folder itself, so it gets none. Skills you don't want always loaded go in `~/.agents/library`. Skills that ship with a tool stay in that tool's folder and are never touched.
 
-The script only creates folders and symlinks and appends a note. It never deletes or overwrites anything. It leaves real folders and wrong links alone and tells you about them. It also adds a short install rule note to each tool's global instruction file where it can (Claude Code, Codex and Gemini CLI). For the other tools, it prints the text for you to paste. Use `--no-note` to skip the note.
+The script creates folders and symlinks and appends a note. It never overwrites anything, and the only thing it removes, with `--prune`, is a broken link into the global or library folder. It leaves real folders and wrong links alone and tells you about them. It also adds a short install rule note to each tool's global instruction file where it can (Claude Code, Codex, Gemini CLI and Antigravity). For the other tools, it prints the text for you to paste. Use `--no-note` to skip the note.
 
 Install new skills into `~/.agents/skills`, then run `skills/link-skills/scripts/link-skills.sh` (or ask your agent to run the `link-skills` skill). Use `--dry-run` first to see the plan.
 

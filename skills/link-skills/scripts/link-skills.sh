@@ -2,15 +2,16 @@
 #
 # link-skills.sh: give every AI tool a symlink to each skill in one hub folder.
 #
-# This script only runs `mkdir -p` and `ln -s`, and it appends the install rule
-# note to instruction files. It never deletes or overwrites anything. Works on
-# bash 3.2 (macOS) and newer.
+# This script runs `mkdir -p` and `ln -s`, and appends the install rule note to
+# instruction files. It never overwrites anything. The only thing it removes,
+# and only with --prune, is a broken symlink that points into the hub or the
+# library. Works on bash 3.2 (macOS) and newer.
 
 set -euo pipefail
 unset CDPATH
 
 PROG=$(basename "$0")
-KNOWN_TOOLS="claude codex cursor gemini cline kiro"
+KNOWN_TOOLS="claude codex cursor gemini antigravity cline kiro"
 
 usage() {
   cat <<USAGE
@@ -18,9 +19,13 @@ Usage: $PROG [options]
 
 Link every skill in one hub folder into each AI tool's skills folder.
 Each tool gets one symlink per skill. It also adds a short install rule note
-to the global instruction file of Claude Code, Codex and Gemini CLI. The script
-only runs mkdir -p and ln -s, and it appends that note. Nothing is deleted or
-overwritten.
+to the global instruction file of Claude Code, Codex, Gemini CLI and
+Antigravity. Codex reads
+\$HOME/.agents/skills itself, so it gets no links when that is the hub. Nothing
+is overwritten, and nothing is removed unless you pass --prune.
+
+Skills you do not want every tool to load go in \$HOME/.agents/library. Link
+one into a project with --hub and --tool-dir.
 
 Options:
   --hub DIR        The hub folder that holds every skill.
@@ -30,7 +35,8 @@ Options:
                    already in the hub are linked.
   --only a,b,c     Only these skill names.
   --ai t1,t2       Only these tools. Known: claude, codex, cursor, gemini,
-                   cline, kiro. Default: every tool that is installed.
+                   antigravity, cline, kiro. Default: every tool that is
+                   installed.
                    Use --ai none to skip the tools and link only into
                    --tool-dir folders.
   --tool-dir DIR   An extra skills folder to link into, such as
@@ -41,6 +47,8 @@ Options:
                    file is created. An existing file only gets text appended.
                    Cursor, Cline and Kiro get a message to paste the note
                    yourself.
+  --prune          Remove broken links that point into the hub or library.
+  --changes-only   Leave lines that are already ok out of the plan.
   --dry-run        Show the plan and change nothing.
   --yes            Do not ask before making changes.
   --list-tools     Print the installed tools and their skills folders, then
@@ -48,7 +56,8 @@ Options:
   -h, --help       Show this help.
 
 A tool counts as installed if its command is on PATH or \$HOME/.<tool> exists.
-Its skills folder is \$HOME/.<tool>/skills.
+Its skills folder is \$HOME/.<tool>/skills. Antigravity counts if agy is on PATH
+or its folder under \$HOME/.gemini exists, and uses \$HOME/.gemini/config/skills.
 
 Exit codes: 0 done (conflicts do not change this), 2 usage error.
 USAGE
@@ -66,6 +75,7 @@ display_name() {
     codex) printf 'Codex' ;;
     cursor) printf 'Cursor' ;;
     gemini) printf 'Gemini CLI' ;;
+    antigravity) printf 'Antigravity' ;;
     cline) printf 'Cline' ;;
     kiro) printf 'Kiro' ;;
     *) printf '%s' "$1" ;;
@@ -81,7 +91,18 @@ is_known_tool() {
 }
 
 tool_detected() {
+  if [ "$1" = antigravity ]; then
+    command -v agy >/dev/null 2>&1 || [ -d "$HOME/.gemini/antigravity-cli" ] || [ -d "$HOME/.gemini/antigravity" ]
+    return
+  fi
   command -v "$1" >/dev/null 2>&1 || [ -d "$HOME/.$1" ]
+}
+
+tool_skills_dir() {
+  case "$1" in
+    antigravity) printf '%s' "$HOME/.gemini/config/skills" ;;
+    *) printf '%s' "$HOME/.$1/skills" ;;
+  esac
 }
 
 # Split "a,b,c" into the global array CSV_OUT. Spaces are dropped.
@@ -125,6 +146,8 @@ AI_CSV=""
 DRY_RUN=0
 ASSUME_YES=0
 NOTE_ON=1
+PRUNE=0
+CHANGES_ONLY=0
 LIST_TOOLS=0
 TOOL_DIR_COUNT=0
 TOOL_DIRS=()
@@ -151,6 +174,8 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY_RUN=1; shift ;;
     --yes) ASSUME_YES=1; shift ;;
     --no-note) NOTE_ON=0; shift ;;
+    --prune) PRUNE=1; shift ;;
+    --changes-only) CHANGES_ONLY=1; shift ;;
     --list-tools) LIST_TOOLS=1; shift ;;
     -h | --help) usage; exit 0 ;;
     *) die_usage "unknown option '$1'" ;;
@@ -216,7 +241,7 @@ if [ "$LIST_TOOLS" -eq 1 ]; then
   for t in $KNOWN_TOOLS; do
     ai_allows "$t" || continue
     tool_detected "$t" || continue
-    printf '%s\t%s\t%s\n' "$t" "$(display_name "$t")" "$HOME/.$t/skills"
+    printf '%s\t%s\t%s\n' "$t" "$(display_name "$t")" "$(tool_skills_dir "$t")"
   done
   exit 0
 fi
@@ -237,7 +262,7 @@ add_tool() {
 for t in $KNOWN_TOOLS; do
   ai_allows "$t" || continue
   if tool_detected "$t"; then
-    add_tool "$(display_name "$t")" "$HOME/.$t/skills" "$t"
+    add_tool "$(display_name "$t")" "$(tool_skills_dir "$t")" "$t"
   elif [ "${#AI_LIST[@]}" -gt 0 ]; then
     printf 'Note: %s is not installed, so it was skipped.\n' "$(display_name "$t")"
   fi
@@ -257,6 +282,8 @@ N_OK=0
 N_CONFLICT=0
 N_OWN=0
 N_NOTE=0
+N_STALE=0
+STALE_LINKS=()
 NOTE_FILES=()
 LINK_DESTS=()
 LINK_TARGETS=()
@@ -318,7 +345,7 @@ plan_pair() {
       N_LINK=$((N_LINK + 1))
       ;;
     ok)
-      printf '  %-10s%s -> %s\n' "ok" "$dest" "$target"
+      [ "$CHANGES_ONLY" -eq 1 ] || printf '  %-10s%s -> %s\n' "ok" "$dest" "$target"
       N_OK=$((N_OK + 1))
       ;;
     conflict)
@@ -338,7 +365,7 @@ note_block() {
     '<!-- link-skills:start -->' \
     '## Skill install rule' \
     '' \
-    "Install new skills into \`$HUBTILDE\`, then run the \`link-skills\` skill so every AI tool can see them. Skills that ship with a tool stay in that tool's own folder." \
+    "Install new skills into \`$HUBTILDE\`, then run the \`link-skills\` skill so every AI tool can see them. Put skills you don't want always loaded in \`~/.agents/library\`. Skills that ship with a tool stay in that tool's own folder." \
     '<!-- link-skills:end -->'
 }
 
@@ -347,7 +374,7 @@ note_file() {
   case "$1" in
     claude) printf '%s' "$HOME/.claude/CLAUDE.md" ;;
     codex) printf '%s' "$HOME/.codex/AGENTS.md" ;;
-    gemini) printf '%s' "$HOME/.gemini/GEMINI.md" ;;
+    gemini | antigravity) printf '%s' "$HOME/.gemini/GEMINI.md" ;;
     *) ;;
   esac
 }
@@ -369,6 +396,10 @@ $(note_block)
 NOTE_TEXT
     return 0
   fi
+  case "$SEEN" in
+    *"|$file|"*) return 0 ;;
+  esac
+  SEEN="$SEEN$file|"
   if [ -L "$file" ] || { [ -e "$file" ] && { [ ! -f "$file" ] || [ ! -r "$file" ] || [ ! -w "$file" ]; }; }; then
     printf '  %-10s%s (not a regular file, left alone)\n' "note" "$file"
     N_CONFLICT=$((N_CONFLICT + 1))
@@ -377,7 +408,7 @@ NOTE_TEXT
     NOTE_FILES[N_NOTE]="$file"
     N_NOTE=$((N_NOTE + 1))
   elif grep -qF 'link-skills:start' "$file"; then
-    printf '  %-10s%s (install rule already there)\n' "ok" "$file"
+    [ "$CHANGES_ONLY" -eq 1 ] || printf '  %-10s%s (install rule already there)\n' "ok" "$file"
     N_OK=$((N_OK + 1))
   else
     printf '  %-10s%s (will add the install rule)\n' "note" "$file"
@@ -406,6 +437,29 @@ write_note() {
   else
     note_block >> "$file"
   fi
+}
+
+# plan_stale DIR
+# Records broken links in DIR that point straight into the hub or the library.
+plan_stale() {
+  local dir="$1" p raw parent hub library
+  hub=$(phys_dir "$HUB")
+  library=$(phys_dir "$HOME/.agents/library")
+  for p in "$dir"/*; do
+    [ -L "$p" ] && [ ! -e "$p" ] || continue
+    only_allows "$(basename "$p")" || continue
+    raw=$(readlink "$p")
+    parent=$(cd "$dir" && phys_dir "$(dirname "$raw")")
+    [ -n "$parent" ] || continue
+    [ "$parent" = "$hub" ] || [ "$parent" = "$library" ] || continue
+    case "$SEEN" in
+      *"|$p|"*) continue ;;
+    esac
+    SEEN="$SEEN$p|"
+    printf '  %-10s%s -> %s (broken)\n' "stale" "$p" "$raw"
+    STALE_LINKS[N_STALE]="$p"
+    N_STALE=$((N_STALE + 1))
+  done
 }
 
 # Names of skills (folders holding a SKILL.md, not starting with a dot).
@@ -490,7 +544,7 @@ else
   while [ "$ti" -lt "$TOOL_COUNT" ]; do
     tdir="${TOOL_DIRS_FINAL[$ti]}"
     # With no skills, only tools that have a note to show get a heading.
-    if [ "$SK_COUNT" -eq 0 ] && { [ "$NOTE_ON" -ne 1 ] || [ -z "${TOOL_IDS[$ti]}" ]; }; then
+    if [ "$SK_COUNT" -eq 0 ] && [ ! -d "$tdir" ] && { [ "$NOTE_ON" -ne 1 ] || [ -z "${TOOL_IDS[$ti]}" ]; }; then
       ti=$((ti + 1))
       continue
     fi
@@ -499,13 +553,22 @@ else
     else
       printf '\nFolder %s' "$tdir"
     fi
-    [ -d "$tdir" ] || printf ' (folder will be created)'
+    direct=0
+    if [ "${TOOL_IDS[$ti]}" = codex ] && [ "$HUB" = "$HOME/.agents/skills" ]; then
+      direct=1
+    fi
+    [ -d "$tdir" ] || [ "$direct" -eq 1 ] || printf ' (folder will be created)'
     printf '\n'
     si=0
+    if [ "$direct" -eq 1 ]; then
+      printf '  %-10s%s reads the hub itself, so it needs no links\n' "direct" "$(display_name codex)"
+      si=$SK_COUNT
+    fi
     while [ "$si" -lt "$SK_COUNT" ]; do
       plan_pair "$tdir/${SK_NAMES[$si]}" "$HUB/${SK_NAMES[$si]}" "${SK_FUTURE[$si]}"
       si=$((si + 1))
     done
+    plan_stale "$tdir"
     plan_note "${TOOL_IDS[$ti]}"
     ti=$((ti + 1))
   done
@@ -518,6 +581,15 @@ else
   printf '\nSummary: %d to link, %d ok, %d conflict(s), %d own copy(ies).\n' \
     "$N_LINK" "$N_OK" "$N_CONFLICT" "$N_OWN"
 fi
+if [ "$N_STALE" -gt 0 ]; then
+  if [ "$PRUNE" -eq 1 ]; then
+    printf '%d broken link(s) to remove.\n' "$N_STALE"
+  else
+    printf '%d broken link(s) left in place. Run with --prune to remove them.\n' "$N_STALE"
+  fi
+fi
+N_PRUNE=0
+[ "$PRUNE" -eq 0 ] || N_PRUNE=$N_STALE
 if [ $((N_CONFLICT + N_OWN)) -gt 0 ]; then
   printf 'Conflicts and own copies are left alone. Fix them by hand if you want them linked.\n'
 fi
@@ -529,17 +601,17 @@ if [ "$DRY_RUN" -eq 1 ]; then
   exit 0
 fi
 
-if [ $((N_LINK + N_NOTE)) -eq 0 ]; then
+if [ $((N_LINK + N_NOTE + N_PRUNE)) -eq 0 ]; then
   [ -d "$HUB" ] || mkdir -p "$HUB"
   printf 'Nothing to link.\n'
   exit 0
 fi
 
 if [ "$ASSUME_YES" -ne 1 ]; then
-  if [ "$N_NOTE" -eq 0 ]; then
+  if [ $((N_NOTE + N_PRUNE)) -eq 0 ]; then
     printf 'Create %d link(s)? [y/N] ' "$N_LINK"
   else
-    printf 'Make %d change(s)? [y/N] ' $((N_LINK + N_NOTE))
+    printf 'Make %d change(s)? [y/N] ' $((N_LINK + N_NOTE + N_PRUNE))
   fi
   ANSWER=""
   if ! read -r ANSWER 2>/dev/null </dev/tty; then
@@ -555,6 +627,17 @@ if [ "$ASSUME_YES" -ne 1 ]; then
 fi
 
 [ -d "$HUB" ] || mkdir -p "$HUB"
+
+REMOVED=0
+i=0
+while [ "$i" -lt "$N_PRUNE" ]; do
+  dest="${STALE_LINKS[$i]}"
+  if [ -L "$dest" ] && [ ! -e "$dest" ] && rm "$dest"; then
+    REMOVED=$((REMOVED + 1))
+  fi
+  i=$((i + 1))
+done
+[ "$N_PRUNE" -eq 0 ] || printf 'Removed %d broken link(s).\n' "$REMOVED"
 
 MADE=0
 FAILED=0

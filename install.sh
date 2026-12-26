@@ -370,6 +370,11 @@ render_plan() {
             else
               plan_row "$DIM" "○" "$(basename "${rest%% (*}")" "install rule already there"
             fi ;;
+          direct\ *)
+            printf '    %s○%s %sreads the global folder itself%s\n' "$DIM" "$RESET" "$DIM" "$RESET" ;;
+          stale\ *)
+            rest="${rest#stale}"; rest="${rest#"${rest%%[![:space:]]*}"}"
+            plan_row "$YELLOW" "!" "$(basename "${rest%% -> *}")" "broken link, left in place" ;;
           conflict\ *)
             rest="${rest#conflict}"; rest="${rest#"${rest%%[![:space:]]*}"}"
             plan_row "$YELLOW" "!" "$(basename "${rest%% -> *}")" "link points somewhere else, left alone" ;;
