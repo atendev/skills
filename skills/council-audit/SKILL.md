@@ -76,7 +76,7 @@ The brief carries the work and the facts, never your own verdict or summary, in 
 ## Rounds
 
 1. **First round.** Every seat gets the brief with the whole work.
-2. **Triage.** Add every problem to the [ledger](#ledger). Fix each blocking problem, or rebut it with evidence (`file:line` or command output). Fix each minor problem once, or decline it with a one-line reason. A minor problem raised by two or more seats cannot be declined.
+2. **Triage.** Add every problem to the [ledger](#ledger). Fix each blocking problem, or rebut it with evidence (`file:line` or command output). Fix each minor problem once, or decline it with a one-line reason. A minor problem raised by two or more seats cannot be declined: fix it, or rebut it with evidence, which needs no re-check.
 3. **Re-test.** After any fix, run the tests and checks again before going on.
 4. **Gate.** Apply the [approval gate](#approval-gate). If it opens, return `APPROVE`.
 5. **Next round.** At the cap, return `STOPPED`. Otherwise dispatch once, to all of these together, then go back to step 2:
@@ -90,7 +90,7 @@ A seat that lists a blocking problem again after reading your rebuttal gets no s
 The gate opens when every seated reviewer has replied and:
 
 - every blocking problem is fixed and re-checked, dropped by its seat after your rebuttal, or settled by the user
-- every minor problem is fixed or declined
+- every minor problem is fixed, declined, or rebutted
 
 Minor fixes need no re-check. Blocking problems decide: scores are information only, and a DISAPPROVE listing only minor problems counts as a pass.
 
