@@ -36,17 +36,25 @@ def ts(s):
     return f"{h}:{m:02}:{s:02}" if h else f"{m}:{s:02}"
 
 
+def base(code):
+    return code.split("-")[0]
+
+
 def fetch(vid, langs):
     api = YouTubeTranscriptApi()
     try:
         fetched = api.fetch(vid, languages=langs)
         return fetched.snippets, ["auto-generated captions"] if fetched.is_generated else []
     except NoTranscriptFound:
-        source = next(iter(api.list(vid)))
+        tracks = list(api.list(vid))
+    wanted = [base(lang) for lang in [*langs, "en"]]
+    source = min(tracks, key=lambda t: wanted.index(base(t.language_code)) if base(t.language_code) in wanted else len(wanted))
     notes = ["auto-generated captions"] if source.is_generated else []
-    if source.is_translatable:
-        return source.translate(langs[0]).fetch().snippets, notes + [f"machine-translated from {source.language_code}"]
-    return source.fetch().snippets, notes + [f"captions in {source.language_code}"]
+    if base(source.language_code) not in map(base, langs):
+        if source.is_translatable:
+            return source.translate(langs[0]).fetch().snippets, notes + [f"machine-translated from {source.language_code}"]
+        notes.append(f"captions in {source.language_code}")
+    return source.fetch().snippets, notes
 
 
 def main():
