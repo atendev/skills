@@ -3,8 +3,8 @@
 
 Usage: ready.py MAP_DIR    (for example .plan/maps/<slug>)
 
-Reads the tickets on disk and on every local wayfinder/<slug>-* branch, so a claim or
-answer committed on a ticket branch counts. One line per open ticket, in number order:
+Reads each ticket on disk, on its own wayfinder/<slug>-NNN branch and on the map's master
+branch, so a claim or answer committed there counts. One line per open ticket, in number order:
 
   READY | 003 | grilling | Title | path [| needs branch B]
   CLAIMED | 004 | task | Title | path | by X since T [| on B] [| handoff] [| over a day old]
@@ -80,6 +80,8 @@ def main():
         here = parse(path.read_text())
         copies = [(None, here)]
         for b in branches:
+            if b not in (f"wayfinder/{map_dir.name}-{number:03d}", f"wayfinder/{map_dir.name}-master"):
+                continue
             text = git(root, "show", f"{b}:{path.relative_to(root).as_posix()}")
             if text:
                 copies.append((b, parse(text)))
@@ -89,6 +91,7 @@ def main():
 
         tickets[number] = {
             **here,
+            "given_up_here": here["given_up"] and not here["claimed_by"],
             "path": path.relative_to(root).as_posix() if root else str(path),
             "answered": first("answered"),
             "ruled_out": first("ruled_out"),
@@ -107,15 +110,15 @@ def main():
         counts["open"] += 1
         head = f"{number:03d} | {t['type']} | {t['title']} | {t['path']}"
         waiting = [n for n in t["blocked_by"] if n not in tickets or not (tickets[n]["answered"] or tickets[n]["ruled_out"])]
-        if t["claim"]:
+        if t["given_up_here"]:
+            print(f"GIVEN UP | {head}")
+        elif t["claim"]:
             branch, c = t["claim"]
             extra = f" | by {c['claimed_by']} since {c['claimed_at']}"
             extra += f" | on {branch}" if branch else ""
             extra += " | handoff" if t["handoff"] else ""
             extra += " | over a day old" if stale(c["claimed_at"]) else ""
             print(f"CLAIMED | {head}{extra}")
-        elif t["given_up"]:
-            print(f"GIVEN UP | {head}")
         elif waiting:
             print(f"WAITING | {head} | on {', '.join(f'{n:03d}' for n in waiting)}")
         else:

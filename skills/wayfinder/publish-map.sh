@@ -2,7 +2,9 @@
 # Copies .plan/ changes from the latest commit or merge onto the wayfinder-maps branch and pushes it.
 # Usage: publish-map.sh commit|merge   (run by the post-commit and post-merge hooks)
 # Each file the commit touched is three-way merged into the published copy, so an older branch
-# adds its own change without rolling back newer ones.
+# adds its own change without rolling back newer ones. map.md is copied from the committing
+# branch, keeping decision lines that only the published copy has. A ticket branch
+# (wayfinder/<slug>-NNN) only adds its own decision lines to it.
 # A worktree with a wayfinder-no-publish file in its git directory never publishes.
 set -eu
 
@@ -38,21 +40,61 @@ trap 'unlock; rm -rf "$TMP"' EXIT
 # blob TREEISH PATH OUT: write the file's content, or nothing when it does not exist there.
 blob() { git cat-file blob "$1:$2" > "$3" 2>/dev/null || : > "$3"; }
 
+# decisions MODE BASE SOURCE TARGET: print TARGET plus the decision lines SOURCE added.
+# A line is identified by its ticket link. In ticket mode SOURCE's wording wins.
+decisions() {
+  awk -v mode="$1" '
+    function key() { return match($0, /\]\([^)]*\)/) ? substr($0, RSTART, RLENGTH) : $0 }
+    function blanks() { while (held > 0) { print ""; held-- } }
+    function flush(   i) {
+      for (i = 1; i <= n; i++) if (order[i] in extra) { print extra[order[i]]; delete extra[order[i]] }
+    }
+    FNR == 1 { sec = 0 }
+    /^## / {
+      if (FILENAME == ARGV[3] && sec) flush()
+      sec = ($0 == "## Decisions so far")
+    }
+    FILENAME == ARGV[1] { if (sec && /^- \[/) base[key()] = $0; next }
+    FILENAME == ARGV[2] {
+      if (sec && /^- \[/) {
+        k = key()
+        if (!(k in base) || (mode == "ticket" && base[k] != $0)) { extra[k] = $0; order[++n] = k }
+      }
+      next
+    }
+    sec && /^$/ { held++; next }
+    sec && /^- \[/ && (key() in extra) {
+      blanks()
+      if (mode == "ticket") print extra[key()]; else print
+      delete extra[key()]
+      next
+    }
+    { blanks(); print }
+    END { if (sec) flush(); blanks() }
+  ' "$2" "$3" "$4"
+}
+
 # merged PARENT FROM TO PATH: the published file with the FROM to TO change applied; prints its sha.
 merged() {
   blob "$1" "$4" "$TMP/published"
   blob "$2" "$4" "$TMP/base"
   blob "$3" "$4" "$TMP/new"
   case "$4" in
-    */map.md) side=--union ;;
-    *) side=--theirs ;;
+    */map.md)
+      case "$(git symbolic-ref -q --short HEAD)" in
+        wayfinder/*-[0-9][0-9][0-9]) decisions ticket "$TMP/base" "$TMP/new" "$TMP/published" ;;
+        *) decisions owner "$TMP/base" "$TMP/published" "$TMP/new" ;;
+      esac > "$TMP/map"
+      git hash-object -w "$TMP/map"
+      ;;
+    *)
+      if git merge-file -q --theirs "$TMP/published" "$TMP/base" "$TMP/new" 2>/dev/null; then
+        git hash-object -w "$TMP/published"
+      else
+        git rev-parse "$3:$4"
+      fi
+      ;;
   esac
-  if git merge-file -q "$side" "$TMP/published" "$TMP/base" "$TMP/new" 2>/dev/null; then
-    [ "$side" = --union ] && awk '!(/^- \[/ && seen[$0]++)' "$TMP/published" > "$TMP/new" && cp "$TMP/new" "$TMP/published"
-    git hash-object -w "$TMP/published"
-  else
-    git rev-parse "$3:$4"
-  fi
 }
 
 # overlay PARENT FROM TO: commit onto PARENT what changed in .plan between FROM and TO.

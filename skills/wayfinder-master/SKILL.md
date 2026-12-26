@@ -48,11 +48,11 @@ Everything else stays the same, including the routing in Loop step 2, the active
    - `DONE`: mark the ticket done and wait for the rest of the batch.
    - `STOPPED`: run [Escalation](#escalation).
    - `HANDOFF`: run [Handoff](#handoff).
-   - `WAITING`: tell the user what it needs and link its thread. The ticket stays claimed and open. When that child later returns `DONE`, merge it with the next batch.
+   - `WAITING`: tell the user what it needs and link its thread. The ticket stays claimed and open. When that child later returns `DONE`, merge it with the next batch, or on its own if there is none.
    - `QUESTIONS`: put the child's questions, options and recommendations into one `AskUserQuestion`, then send the answers to the child with `t3_thread_send`.
    - **No status word**: a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). After two reminders, treat it as `STOPPED`. Otherwise, if no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF, WAITING or QUESTIONS." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run.
 6. **Merge the batch** when every ticket in it is `DONE`, given up, or `WAITING`. Run [Batch merge](#batch-merge).
-7. **Repeat** from step 1 until the frontier is empty or the user ends the run. Then run [Session end](#session-end) and write the final report.
+7. **Repeat** from step 1 until the frontier is empty or the user ends the run. Then run [Batch merge](#batch-merge) for any `DONE` child not yet merged, run [Session end](#session-end) and write the final report.
 
 ## Child brief
 
@@ -99,7 +99,7 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
    2. Delete the local branch with `git branch -d <branch>`.
    3. If it was pushed, delete the remote branch with `git push origin --delete <branch>`.
 
-   Never force a delete. Leave these alone: a branch that is not an ancestor (a given-up ticket and its `Last child thread:` branch), a worktree with uncommitted changes (the remove fails, so keep it), and the master branch. Finish with `git worktree prune`. Count what you deleted and list what you kept with the reason. The thread records stay.
+   Never force a delete. Leave these alone: a branch that is not an ancestor (a given-up ticket and its `Last child thread:` branch), a worktree with uncommitted changes (the remove fails, so keep it), the branch and worktree of a `WAITING` child, and the master branch. Finish with `git worktree prune`. Count what you deleted and list what you kept with the reason. The thread records stay.
 5. Ask the user once with `AskUserQuestion`, and put a batch summary above it in the same message, written in the `simply` style (answer first, short sentences, everyday words): each ticket's decision report path, SHA, audit verdict and CI result, plus the cleanup counts and anything kept. The merge question's options are "Merge the batch to main", "Keep it on the master branch", "Merge to main and stop" and "Stop". When the batch's merged diff against `main` is over about 300 changed lines, or a file crosses 1000 lines, add a second question in the same call: "Run a thermo-nuclear review of this batch first?" with "Yes, once" and "No". When the batch touches logins, data deletion or concurrency, offer `blast-radius` the same way. On "Yes", start one sonnet subagent on that skill with the merged diff, run it once (never in a loop), put its findings in the summary, and then ask the merge question again. Fixing its findings is the user's choice, not an automatic step. On "Merge", merge the master branch to main and push without forcing. On "Keep", start the next batch from the master branch. On "Merge to main and stop", merge and push as for "Merge", then run [Session end](#session-end), including its upload, and write the final report. On "Stop", run [Session end](#session-end) and write the final report.
 
 ## Session end
