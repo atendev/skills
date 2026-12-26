@@ -33,7 +33,7 @@ Rules from Apple's Human Interface Guidelines (HIG), read 2026-12-25. Use this f
 | tvOS | 66x66 pt | 56x56 pt |
 | visionOS | 60x60 pt | 28x28 pt |
 
-- Aim for the default. A button's hit area should be at least 44x44 pt, or 60x60 pt in visionOS, even when it looks smaller.
+- Aim for the default. On touch screens a button's hit area should be at least 44x44 pt, and 60x60 pt in visionOS, even when it looks smaller.
 - Leave about 12 pt of padding around controls with a visible background, and about 24 pt around the visible edges of controls without one.
 
 ## Text and contrast
@@ -52,8 +52,11 @@ Rules from Apple's Human Interface Guidelines (HIG), read 2026-12-25. Use this f
 | 18 pt and larger | 3:1 |
 | Bold, any size | 3:1 |
 
+For your own colors, especially on small text, aim for 7:1.
+
 - Support Dynamic Type. At the large accessibility sizes, stack side-by-side content and do not clip text.
 - Avoid thin weights at small sizes.
+- Let text grow to at least 200%, or 140% on watchOS.
 - Check light, dark, and Increase Contrast. If the normal colors miss these ratios, the Increase Contrast ones must meet them.
 
 ## Layout
@@ -70,7 +73,7 @@ Liquid Glass is Apple's current material for the layer of controls and navigatio
 - System bars, sidebars, sheets and controls get it automatically. Remove custom bar backgrounds that would hide it.
 - Do not put it in the content layer. Sliders and toggles taking the effect while in use are the exception.
 - Use it on few custom controls. Too much pulls attention from the content.
-- Use the regular variant by default. Use the clear variant only over rich media. Over bright content, add a 35% dark dimming layer under it.
+- Use the regular variant by default. Use the clear variant only over rich media. Over bright content, consider a 35% dark dimming layer under it.
 - In the content layer, use standard materials (ultra-thin, thin, regular, thick). Thicker gives more contrast. Use vibrant colors for text on them.
 
 ## Accessibility and motion
@@ -80,19 +83,21 @@ Liquid Glass is Apple's current material for the layer of controls and navigatio
 - Add motion only when it helps. Keep feedback short, let people interrupt it, and do not animate things used all the time.
 - With Reduce Motion on, cut zooming, scaling and depth effects, reduce bounce, and replace sliding transitions with fades.
 - Never make motion, sound or color the only signal. Add text, shape or haptics.
-- Use the system haptic patterns for their documented meanings.
+- Use the system haptic patterns for their documented meanings, and let people turn haptics off.
+- Give audio and video captions or transcripts.
+- Follow the system's light or dark setting. Do not add an appearance switch inside the app.
 - Avoid controls that disappear on a timer. Confirm actions that are hard to undo.
 
 ## Web mockups
 
-Apple does not publish pixel values for bar heights, control shapes, corner radii, blur strength, animation curves or per-device safe areas. Anything you write in CSS for these is an imitation.
+The HIG gives no values for iPhone, iPad or Mac bar heights, corner radii, blur strength, animation curves or per-device safe areas. Anything you write in CSS for these is an imitation.
 
 - For exact shapes, use Apple's design files at `https://developer.apple.com/design/resources/`, or check in the Simulator.
 - A usable iPhone frame is 402x874 pt. Leave about 62 pt at the top and 34 pt at the bottom. These are estimates, not HIG values.
 - Imitate glass with `backdrop-filter: blur() saturate()` on floating bars only, and give it a solid fallback under `prefers-reduced-transparency`.
 - Honor `prefers-reduced-motion`, `prefers-contrast` and `prefers-color-scheme`.
 - Keep nested corners concentric: inner radius is the outer radius minus the padding.
-- Use `-apple-system, system-ui` for the font and `tabular-nums` for changing numbers. SF Symbols are licensed for Apple platform apps, so do not ship them on websites.
+- Use `-apple-system, system-ui` for the font and `tabular-nums` for changing numbers. Read the SF Symbols license before putting symbols on a website.
 
 ## Before you finish
 

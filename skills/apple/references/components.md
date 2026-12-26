@@ -8,7 +8,10 @@ From the HIG component pages, read 2026-12-25. Use the system component first. I
 - iPhone: floats at the bottom. It can shrink on scroll, hold an accessory view and end with a search tab.
 - iPad: sits near the top and can turn into a sidebar.
 - Use few tabs, so none overflows into "More". Label each one.
+- Keep the tab bar visible while people move between sections. Only a modal covers it.
 - Do not hide or disable a tab when its section is empty. Say why it is empty.
+- visionOS: the tab bar is always vertical, floating on the window's leading side. Give each tab a symbol and a label.
+- tvOS sizes are in `platforms.md`.
 
 ## Toolbars and navigation
 
@@ -18,6 +21,7 @@ From the HIG component pages, read 2026-12-25. Use the system component first. I
 - Prefer system symbols without borders. Use the prominent style for the key action, such as Done.
 - Keep toolbar backgrounds and tinting to a minimum.
 - macOS: every toolbar item also needs a menu bar command.
+- visionOS: the toolbar sits along the bottom edge of the window. Do not make vertical toolbars.
 
 ## Sidebars
 
@@ -32,7 +36,7 @@ From the HIG component pages, read 2026-12-25. Use the system component first. I
 
 ## Buttons
 
-- One prominent button for the most likely action. Show preference with style, not size.
+- Use a prominent style for the most likely action, on one or two buttons per view at most. Show preference with style, not size.
 - Custom buttons need a pressed state.
 - A destructive button never gets the primary role.
 - visionOS: keep button centers at least 60 pt apart. Prefer capsule or circle shapes.
@@ -51,13 +55,13 @@ From the HIG component pages, read 2026-12-25. Use the system component first. I
 - Alerts are for problems and risky actions, not information, common undoable actions or app launch.
 - At most three buttons. Use verbs, not "OK", unless the alert only informs.
 - Likely choice on the trailing side or top. Cancel on the leading side or bottom. Include Cancel next to any destructive action.
-- Choices about an action the person just started go in an action sheet, not an alert or menu. Keep it short enough not to scroll.
+- Choices about an action the person just started go in an action sheet, not an alert or menu. Keep it short enough not to scroll. Put destructive choices at the top in the destructive style, and Cancel at the bottom.
 
 ## Menus and popovers
 
 - Order by importance and group related items. End a label with an ellipsis when more input is needed.
 - Use menu icons sparingly, and the same way within a group.
-- Context menus: few items, one level of submenu, hide what is unavailable, and offer the same actions elsewhere.
+- Context menus: few items, one level of submenu, hide what is unavailable, and offer the same actions elsewhere. On iOS, iPadOS and visionOS, put destructive items last and mark them destructive.
 - Popovers hold a little content. Avoid them in compact width. Never use one for a warning.
 
 ## Lists and text input
@@ -68,8 +72,8 @@ From the HIG component pages, read 2026-12-25. Use the system component first. I
 
 ## Controls
 
-- Switches go in list rows. Elsewhere on iOS, use a button that toggles. On Mac, do not swap checkboxes for switches.
-- Segmented controls choose between a few related views or values. Do not mix text and icons.
+- On iOS and iPadOS, switches go in list rows. Elsewhere on iOS, use a button that toggles. On Mac, do not swap checkboxes for switches.
+- Segmented controls choose between a few related views or values, about five at most on iPhone. Do not mix text and icons.
 - Sliders: not for audio volume on iOS. Pair with a field for exact values.
 - Steppers need a visible value next to them.
 - Progress: show real progress when you can, keep it moving, and let people cancel.

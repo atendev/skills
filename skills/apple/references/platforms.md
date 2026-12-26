@@ -47,10 +47,11 @@ From the HIG, read 2026-12-25.
 | tvOS | 800x480 px, layered | rounded rectangle | none |
 
 - Build layers in Icon Composer (iOS, iPadOS, macOS, watchOS). Supply them unmasked and let the system add blur and effects.
-- Simple, centered shapes. No photos, UI copies or Apple hardware. Little or no text.
+- Simple, centered shapes. Prefer drawings to photos. No UI copies or Apple hardware. Little or no text.
 
 ## Symbols
 
-- Use SF Symbols. Match symbol weight to the text beside it.
+- Use SF Symbols in the interface. Never use them, or look-alikes, in app icons, logos or trademarks.
+- Match symbol weight to the text beside it.
 - Use the standard symbol for a standard action: `square.and.arrow.up` share, `trash` delete, `plus` add, `ellipsis` more, `magnifyingglass` search, `checkmark` done, `xmark` cancel, `square.and.pencil` compose.
 - Label custom symbols for accessibility. Do not copy Apple products in icons.

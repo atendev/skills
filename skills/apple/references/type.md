@@ -4,7 +4,7 @@ From Apple's Typography page, read 2026-12-25. Sizes are size/leading in points.
 
 In native code use the text style (`.font(.body)`, `UIFont.preferredFont`), which scales with the user's text size. Use these numbers for mockups and custom fonts.
 
-SF Pro is the system font on iOS, iPadOS, macOS and tvOS, SF Compact on watchOS. SF Mono is monospaced and New York is the serif.
+SF Pro is the system font on iOS, iPadOS, macOS, tvOS and visionOS, SF Compact on watchOS. SF Mono is monospaced and New York is the serif.
 
 ## iOS and iPadOS at the default size (Large)
 
@@ -60,6 +60,7 @@ The system applies this by itself. Add it by hand only in mockups.
 
 | Size (pt) | Tracking (pt) |
 | --- | --- |
+| 10 | +0.12 |
 | 11 | +0.06 |
 | 12 | 0.0 |
 | 13 | -0.08 |
@@ -68,6 +69,7 @@ The system applies this by itself. Add it by hand only in mockups.
 | 17 | -0.43 |
 | 20 | -0.45 |
 | 22 | -0.26 |
+| 26 | +0.22 |
 | 28 | +0.38 |
 | 34 | +0.40 |
 
@@ -88,6 +90,10 @@ macOS has no Dynamic Type.
 | Footnote | Regular | 10 | 13 | Semibold |
 | Caption 1 | Regular | 10 | 13 | Medium |
 | Caption 2 | Medium | 10 | 13 | Semibold |
+
+## visionOS
+
+visionOS uses bolder Body and Title styles than iOS, and adds Extra Large Title 1 and 2 for wide layouts. Do not reuse the iOS weights as they are. Text is white by default on the system material.
 
 ## tvOS
 
@@ -117,3 +123,18 @@ macOS has no Dynamic Type.
 | Caption 2 | Regular | 14 | 16.5 | Semibold |
 | Footnote 1 | Regular | 13 | 15.5 | Semibold |
 | Footnote 2 | Regular | 12 | 14.5 | Semibold |
+
+## watchOS at the default size for 44, 45 and 49 mm
+
+| Style | Weight | Size (points) | Leading (points) | Emphasized weight |
+| --- | --- | --- | --- | --- |
+| Large Title | Regular | 40 | 42.5 | Bold |
+| Title 1 | Regular | 38 | 40.5 | Semibold |
+| Title 2 | Regular | 30 | 32.5 | Semibold |
+| Title 3 | Regular | 20 | 22.5 | Semibold |
+| Headline | Semibold | 17 | 19.5 | Semibold |
+| Body | Regular | 17 | 19.5 | Semibold |
+| Caption 1 | Regular | 16 | 18.5 | Semibold |
+| Caption 2 | Regular | 15 | 17.5 | Semibold |
+| Footnote 1 | Regular | 14 | 16.5 | Semibold |
+| Footnote 2 | Regular | 13 | 15.5 | Semibold |
