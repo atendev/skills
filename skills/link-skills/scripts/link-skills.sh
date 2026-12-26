@@ -355,15 +355,31 @@ is_stale() {
     [ "$parent" = "$(phys_in / "$HOME/.agents/library")" ]
 }
 
+# Where PATH leads as seen from the folder DIR, following symlinks. Parts that
+# do not exist yet are kept as written.
+resolve_from() {
+  local path="$2" cur="" part parts
+  case "$path" in
+    /*) ;;
+    *) cur=$(phys_dir "$1") ;;
+  esac
+  IFS=/ read -r -a parts <<<"$path"
+  for part in ${parts[@]+"${parts[@]}"}; do
+    case "$part" in
+      "" | .) ;;
+      ..) cur="${cur%/*}" ;;
+      *)
+        cur="$cur/$part"
+        [ ! -d "$cur" ] || cur=$(phys_dir "$cur")
+        ;;
+    esac
+  done
+  printf '%s\n' "${cur:-/}"
+}
+
 # True if the link DEST already points at TARGET, which may not exist yet.
 points_at() {
-  local raw parent
-  [ -L "$1" ] || return 1
-  raw=$(readlink "$1")
-  [ "$raw" != "$2" ] || return 0
-  parent=$(phys_in "$(dirname "$1")" "$(dirname "$raw")")
-  [ -n "$parent" ] && [ "$(basename "$raw")" = "$(basename "$2")" ] &&
-    [ "$parent" = "$(phys_in / "$(dirname "$2")")" ]
+  [ -L "$1" ] && [ "$(resolve_from "$(dirname "$1")" "$(readlink "$1")")" = "$(resolve_from / "$2")" ]
 }
 
 add_stale() {
