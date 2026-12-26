@@ -95,4 +95,7 @@ if __name__ == "__main__":
         main()
     except Exception as e:
         reason = str(getattr(e, "cause", e)).strip().splitlines()
-        sys.exit(f"yt.py: {reason[0] if reason else type(e).__name__}")
+        line = reason[0] if reason else type(e).__name__
+        if line.endswith(":"):
+            line = line.rsplit(". ", 1)[0] + "."
+        sys.exit(f"yt.py: {line}")

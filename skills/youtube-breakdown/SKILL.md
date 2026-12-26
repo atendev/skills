@@ -32,7 +32,7 @@ Write it from the transcript alone. Use this shape unless the user asked for som
 **<Title>** by <channel>
 **TL;DR:** 1–2 sentences: the core claim or answer.
 **Key points**
-- [m:ss](https://youtu.be/<id>?t=<seconds>) point (one line each, 4–8 points, ordered as in the video)
+- [m:ss](https://youtu.be/<id>?t=<seconds>) point (one line each, ordered as in the video; 4–8 points, more for long videos as below)
 **Worth noting:** claims needing a source, caveats, or concrete numbers/tools/names mentioned (omit if none)
 ```
 
