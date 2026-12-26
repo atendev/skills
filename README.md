@@ -52,7 +52,7 @@ Link each skill under the folder name it already has. Some skills call scripts a
 - `handoff` and `session-pickup` work as a pair. Starting a new thread needs T3 Code.
 - The wayfinder skills expect a `.plan/` folder in your project to track maps and tickets.
 - `worldbuild` needs the `grilling` skill.
-- `youtube-breakdown` runs `scripts/yt.py` and needs Python 3.
+- `youtube-breakdown` runs `scripts/yt.py` and needs [`uv`](https://docs.astral.sh/uv/).
 
 ## Adding a skill
 
