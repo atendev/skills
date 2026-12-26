@@ -28,7 +28,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Some worldbuild question lists (skills/worldbuild) were informed by field
-lists from https://github.com/iamromeo/worldanvil-templates, which is under
-the World Anvil Community License (non-commercial), not this repo's MIT
-license.
+Some worldbuild question lists (skills/worldbuild) took field and section names
+from https://github.com/iamromeo/worldanvil-templates, which is under the World
+Anvil Community License (non-commercial), not this repo's MIT license. No
+template code was copied, and the questions and descriptions were written for
+this skill.

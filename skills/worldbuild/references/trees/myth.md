@@ -4,11 +4,11 @@ A myth is an in-world story. It is distinct from Religion, the belief system, an
 
 ## Infobox fields
 
-Shared Name/Status plus the following. **Date of setting**, when the events of the myth supposedly occurred. **Date of recording**, when it was first written down, if different. The gap between the two is often narratively interesting on its own. **Spread**, how widely known it is: universal, regional, or one culture's. **Historical basis**: confirmed true, disputed, or purely fictional in-world.
+Shared Name/Status plus the following. **When it takes place**, when the events of the myth supposedly occurred. **Date of recording**, when it was first written down, if different. The gap between the two is often narratively interesting on its own. **Spread**, how widely known it is: universal, regional, or one culture's. **Truth behind it**: confirmed true, disputed, or purely fictional in-world.
 
 ## Document sections (prose body)
 
-**Summary**, the story itself, told plainly. **The Telling**, how it is told or performed, which differs from a flat summary. It might be oral tradition, a specific written text, or a song. **Variations**, the different versions across cultures and regions. Link to the relevant Culture notes rather than listing "Culture X's version says..." without connecting it. **Historical Basis**, what is known or suspected about real events behind it, if any. **Cultural Reception**, how seriously it is taken: literal belief, allegory, or children's story. **Art & Literature**, notable works inspired by or depicting it, if relevant to the project.
+**Summary**, the story itself, told plainly. **The Telling**, how it is told or performed, which differs from a flat summary. It might be oral tradition, a specific written text, or a song. **Variations**, the different versions across cultures and regions. Link to the relevant Culture notes rather than listing "Culture X's version says..." without connecting it. **Truth Behind It**, what is known or suspected about real events behind it, if any. **How It Is Received**, how seriously it is taken: literal belief, allegory, or children's story. **Art & Literature**, notable works inspired by or depicting it, if relevant to the project.
 
 ## Then append `_shared.md`
 

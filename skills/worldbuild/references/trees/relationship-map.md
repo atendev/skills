@@ -1,6 +1,6 @@
 # Relationship Map (compilation)
 
-Shallow scope/audience/format tree. See SKILL.md Step 4, compilation mode. Compiles across Character notes' Social sections (Contacts & Relations, Family Ties).
+Shallow scope/audience/format tree. See SKILL.md Step 4, compilation mode. Compiles across Character notes' Social sections (Relationships, Family).
 
 ## Questions
 
@@ -9,4 +9,4 @@ Shallow scope/audience/format tree. See SKILL.md Step 4, compilation mode. Compi
 
 ## Synthesis approach
 
-Compile from each relevant Character note's Contacts & Relations and Family Ties sections. Flag one-sided relationships found during compilation, where A's note claims a bond that B's note never mentions, as a continuity gap for the user's attention. Do not silently resolve them one way.
+Compile from each relevant Character note's Relationships and Family sections. Older notes may use other headings for the same content, so match on meaning. Flag one-sided relationships found during compilation, where A's note claims a bond that B's note never mentions, as a continuity gap for the user's attention. Do not silently resolve them one way.

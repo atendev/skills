@@ -8,7 +8,7 @@ Shared Name/Status plus: **Species**, a relation, if this culture belongs to a s
 
 **Naming Conventions.** Male, female, unisex, and family or surname patterns. Keep this as its own section, since it gets referenced constantly when generating new named characters.
 
-**Social Ideals.** Beauty ideals, gender ideals, courtship ideals, and relationship ideals. These are what this culture holds up as desirable, which is often more narratively useful than a flat list of "values."
+**Social Ideals.** What this culture holds up as desirable in looks, gender roles, courtship, and relationships. This is often more narratively useful than a flat list of "values."
 
 **Customs & Etiquette.** Daily customs, dress code, etiquette, and taboos.
 
@@ -16,7 +16,7 @@ Shared Name/Status plus: **Species**, a relation, if this culture belongs to a s
 
 **Rites of Passage.** Coming-of-age rites, funerary customs, and any other major life-transition ritual not substantial enough for its own Holiday/Custom note.
 
-**Shared Values.** What this culture broadly agrees matters. This differs from Social Ideals, which covers personal and romantic ideals.
+**Common Values.** What this culture broadly agrees matters. This differs from Social Ideals, which covers personal and romantic ideals.
 
 **Historical Figures.** Link to Character notes rather than duplicating their detail.
 
