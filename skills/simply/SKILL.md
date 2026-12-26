@@ -25,7 +25,7 @@ A smart coworker from another field should read it once and know what happened a
 ## Plain English
 
 1. Answer first: the result, or what you need from them.
-2. Replace jargon with a plain word. A term they will meet in code, errors or menus stays, explained once. Never two unexplained terms in one sentence.
+2. Replace jargon with a plain word. A term they will meet in code, errors or menus stays, explained once. A term the user already uses stays, unexplained. Never two unexplained terms in one sentence.
 3. Say what a thing does for them, not what it is called.
 4. Cut what they will not act on, including how you got there.
 5. Name things by what they are, not by labels you made up.
@@ -48,12 +48,12 @@ A smart coworker from another field should read it once and know what happened a
 **Words**
 - The everyday word: "use" not "utilize", "is" not "serves as".
 - One name per thing.
-- No AI words: additionally, crucial, delve, enhance, foster, interplay, landscape, leverage, pivotal, robust, seamless, showcase, testament, underscore, vibrant.
-- No metaphor nouns: substrate, surface, vector, paradigm, primitive, scaffolding, north star, flywheel. Name the actual thing.
+- No AI words, such as additionally, crucial, delve, enhance, foster, interplay, landscape, leverage, pivotal, robust, seamless, showcase, testament, underscore, vibrant.
+- No metaphor nouns, such as substrate, surface, vector, paradigm, primitive, scaffolding, north star, flywheel. Name the actual thing.
 - No flourishes, sayings or figurative verbs.
 
 **Sentences**
-- One idea each. Active voice.
+- One idea each. Active voice, unless the actor is unknown or does not matter.
 - Keep them whole, with articles and verbs and no arrows or shorthand: "The parser rejects a bad date and writes nothing."
 
 **Substance**
@@ -63,24 +63,24 @@ A smart coworker from another field should read it once and know what happened a
 
 **Cut**
 - Filler ("in order to") and stacked hedges.
-- "Not just X but Y", forced groups of three, "from X to Y".
+- "Not just X but Y", forced groups of three, false ranges ("from X to Y" with no real scale).
 - "-ing" tails such as "ensuring...", and generic endings.
 - Chatbot openers, closers and flattery.
 - Adverbs: use a stronger verb or a number.
 
 **Punctuation and layout**
-- No em dashes, or dashes used as one.
+- No em dashes, and no dashes or parentheses used as one.
 - Colons only before a list or example.
 - Bold rarely. No bold label that repeats its own line.
 - Sentence-case headings, straight quotes, no decorative emoji.
 
 ## Summaries
 
-For a long text the user pastes or points at, including your own earlier reply or final report.
+When the user asks to summarize, shorten or simplify ("tldr", "too long", "the gist"), or pastes a long text with no other instruction. Your own earlier reply or long final report counts too.
 
 1. Find the one sentence they must keep.
 2. Write the bottom line, then three to five points by importance, then what they must do or decide, if anything.
 3. Cut the story, repeats, hedges and edge cases that change nothing.
 4. Keep numbers, names, dates, decisions, warnings, and anything that costs money or cannot be undone. Add no fact the source lacks.
-5. Aim for a quarter of the original or less.
+5. Aim for a quarter of the original or less. Very short input gets one or two sentences.
 6. End with one line naming what you left out.

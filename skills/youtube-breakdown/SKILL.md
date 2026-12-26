@@ -38,4 +38,4 @@ Match the length to the video. A 3-minute clip gets a TL;DR and 2–3 bullets. P
 
 ## 3. Clean up
 
-Run the `simply` skill on the breakdown before you show it. If it is already loaded this session, don't load it again.
+Apply only the Cleanup rules of the `simply` skill to the breakdown, and keep the shape above. If the skill is already loaded this session, don't load it again.
