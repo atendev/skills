@@ -121,14 +121,14 @@ A thread whose message says it is a child of a wayfinder-master runs this skill 
 - No CI. Push without forcing. If the repo works through PRs, open one against `wayfinder/<slug>-master` and link it.
 - Record the resolution, commit, push, and return `DONE`.
 - When the ticket needs the user (design approval, a prototype reaction, a hands-on step, a build map's ticket list, or a question marked needs the user), ask in your own thread. If no answer can come, return `WAITING` with what you need.
-- After five rounds without approval, or a failure you cannot explain, return `STOPPED`.
+- When the council returns `STOPPED`, or on a failure you cannot explain, return `STOPPED`.
 - Wait inside your turn for background work. End a turn only with a status word, or with `REVIEWING` while council replies are pending: each reply wakes this thread.
 - For context checks use the tag form from your brief's `printf` line. On `HANDOFF`, write the handoff, return `HANDOFF` and end your turn.
 
 Report, at most 6 lines plus the surfaced list:
 
 ```
-<STATUS> | <ticket name> | branch <branch> | sha <sha or -> | audit <verdict, round, each seat that ran with its score, declined count>
+<STATUS> | <ticket name> | branch <branch> | sha <sha or -> | audit <verdict, round, each seat that ran with its model and score, skipped seats, declined count>
 Work: <commits> commits | <files> files, +<added> -<removed> | <passing> tests pass   (against the master branch)
 Report: <decision report path>
 PR: <url or ->

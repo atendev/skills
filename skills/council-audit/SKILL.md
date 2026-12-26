@@ -32,11 +32,11 @@ By default, call `get_usage` (jev-toolbox MCP server) and seat what `council.sea
 | `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model: "gemini-4-neon"` |
 | `gpt` | `delegate_task`, `target.providerInstanceId: "acpRegistry_github_copilot"`, `target.model: "gpt-6.1-sol"` |
 
-When a listed model is gone, seat another model from the same company.
+Call `orchestrator_capabilities` once per thread before the first `delegate_task`. When a listed model is gone, seat another model from the same company.
 
 Each `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation: "shared"`, so it reads this checkout, uncommitted work included. Every spawn is fresh and sees only its own brief.
 
-Start both `delegate_task` seats, then the `claude` seat, so they run at once. If `claude` returns while a delegate is still running, end your turn. The delegate's completion wakes this thread.
+Start both `delegate_task` seats, then the `claude` seat, so they run at once. If `claude` returns while a delegate is still running, end your turn. Each delegate's completion wakes this thread; read its reply with `task_status`. Start triage, and change no files, only once every seat you started has replied or been skipped.
 
 ## Brief
 
@@ -59,7 +59,7 @@ From round 2: check the fixes and anything they broke. Raise nothing new that is
 Request, word for word: <request>
 Done when: <list, or "none given">. Check this first.
 Notes and decisions: <what the work depends on>
-The work: <diff including new files, or answer / findings / mockup; only what changed after round 1>
+The work: <diff including new files, or answer / findings / mockup; after round 1, only what changed since this seat last looked>
 Your open problems, with the fix or reply to each: <list, or "none">
 
 Reply with exactly this and nothing else:
@@ -71,7 +71,7 @@ PROBLEMS:
 Write none under PROBLEMS if there are none.
 ```
 
-The brief carries the work and the facts, never your own verdict or summary, in any round. `git diff` leaves out untracked files, so add each with `git diff --no-index /dev/null <file>`. If the diff is too large to paste, save it to an untracked file in the checkout, give its path, and delete it before returning.
+The brief carries the work and the facts, never your own verdict or summary, in any round. After a handoff, the first dispatch sends the whole work and leaves out the "From round 2" line. When the user calls this directly on committed work, diff against the branch it was cut from. `git diff` leaves out untracked files, so add each with `git diff --no-index /dev/null <file>`. If the diff is too large to paste, save it to an untracked file in the checkout, give its path, and delete it before returning.
 
 ## Rounds
 
@@ -83,13 +83,13 @@ The brief carries the work and the facts, never your own verdict or summary, in 
    - each seat whose blocking problem was fixed or rebutted
    - after a fix to a blocking problem, every seat, since its earlier reply no longer covers the work
 
-A seat that lists a blocking problem again after reading your rebuttal gets no second rebuttal. Ask the user who is right. If you cannot ask (no AskUserQuestion, a child of wayfinder-master, or auto mode), return `STOPPED`.
+A seat that lists a blocking problem again after reading your rebuttal gets no second rebuttal. Ask the user who is right: if the seat, fix it and go on from step 3; if you, close it as dismissed. If you cannot ask (no AskUserQuestion, a child of wayfinder-master, or auto mode), return `STOPPED`.
 
 ## Approval gate
 
 The gate opens when every seated reviewer has replied and:
 
-- every blocking problem is fixed and re-checked, dropped by its seat after your rebuttal, or decided by the user
+- every blocking problem is fixed and re-checked, dropped by its seat after your rebuttal, or dismissed by the user
 - every minor problem is fixed or declined
 
 Minor fixes need no re-check. Blocking problems decide: scores are information only, and a DISAPPROVE listing only minor problems counts as a pass.
@@ -103,15 +103,15 @@ One row per problem: id, seats that raised it, blocking or minor, status (`open`
 ```
 COUNCIL <APPROVE or STOPPED> | round <r> | claude <model> <score> | gemini <model> <score> | gpt <model> <score>
 Skipped: <seat, reason>
-Open: <one line per open problem, with the seats that raised it>
+Open: <one line per open problem, and per blocking problem fixed or rebutted but not re-checked, with the seats that raised it>
 Declined: <one line per declined problem>
 ```
 
-Leave a skipped seat off the first line. Leave out an empty line. Declined problems go into the caller's decision report.
+For `gemini` and `gpt`, `<model>` is the `target.model` you sent. For `claude`, it is the reply's `MODEL` line, or `opus` (or the `single-mode` model) when that is missing or unknown. Leave a skipped seat off the first line. Leave out an empty line. Declined problems go into the caller's decision report.
 
 ## Seat failures
 
-A seat fails when its call errors, its reply is in the wrong format, or it says DISAPPROVE with `none`. Retry it once with the same brief.
+A seat fails when its call errors, its reply is in the wrong format, or it says DISAPPROVE with `none`. A missing `MODEL` line is not a failure. Retry it once with the same brief.
 
 A `gemini` or `gpt` seat that fails twice is skipped: continue without asking and name it under `Skipped`. Blocking problems it already raised stay open. Where one needs its re-check, ask the user who is right, or return `STOPPED` if you cannot ask.
 

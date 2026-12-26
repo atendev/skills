@@ -5,7 +5,8 @@ Usage: active-runs.py [--minutes 15] [--per-master 3] [--slug SLUG] [--run RUN]
 
 Each ticket counts through its newest tagged transcript. That transcript is active when
 it changed within the window and its last turn did not end (an end_turn reply or an
-interruption), so finished, handed-off and cancelled children free their slot at once.
+interruption), so finished, handed-off and cancelled children free their slot at once. A turn that
+ended on `REVIEWING` is still active: the child waits for its council.
 Masters are listed when their transcript changed within 120 minutes, since a master sits
 idle while its children work. Each master has its own budget of --per-master children.
 With --slug, a line "same map: <run>" flags another master on that map (--run excludes
@@ -55,16 +56,20 @@ def scan(path):
     return tag, last
 
 
+def text_of(msg):
+    content = msg.get("content")
+    if isinstance(content, str):
+        return content
+    return " ".join(str(b.get("text", "")) for b in content or [] if isinstance(b, dict))
+
+
 def turn_ended(last):
     if not last:
         return True
     msg = last.get("message") or {}
     if last["type"] == "assistant":
-        return msg.get("stop_reason") == "end_turn"
-    content = msg.get("content")
-    text = content if isinstance(content, str) else " ".join(
-        str(b.get("text", "")) for b in content or [] if isinstance(b, dict))
-    return "[Request interrupted" in text
+        return msg.get("stop_reason") == "end_turn" and not text_of(msg).lstrip().startswith("REVIEWING")
+    return "[Request interrupted" in text_of(msg)
 
 
 runs = {}
