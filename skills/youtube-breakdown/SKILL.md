@@ -1,6 +1,6 @@
 ---
 name: youtube-breakdown
-description: Fetch a YouTube video's transcript and turn it into a tight, unslopped breakdown (TL;DR, key points, timestamps). Use whenever the user shares a youtube.com or youtu.be link, or asks to summarize, break down, take notes on, or pull the main points from a YouTube video, talk, podcast episode, or lecture, even if they never say "transcript".
+description: Fetch a YouTube video's transcript and turn it into a tight breakdown (TL;DR, key points, timestamps). Use whenever the user shares a youtube.com or youtu.be link, or asks to summarize, break down, take notes on, or pull the main points from a YouTube video, talk, podcast episode, or lecture, even if they never say "transcript".
 disable-model-invocation: true
 ---
 
@@ -36,6 +36,6 @@ Write it from the transcript alone. Use this shape unless the user asked for som
 
 Match the length to the video. A 3-minute clip gets a TL;DR and 2–3 bullets. Paraphrase, and quote a line only when the exact words matter. Keep it short. Cut sponsor reads, intros, and "like and subscribe".
 
-## 3. Unslop
+## 3. Clean up
 
-Run the `unslop` skill on the breakdown before you show it. If it is already loaded this session, don't load it again.
+Run the `simply` skill on the breakdown before you show it. If it is already loaded this session, don't load it again.

@@ -4,7 +4,7 @@ My collection of skills for AI coding agents such as Claude Code. Each skill is 
 
 ## Skills
 
-- **simply.** Makes the agent write in plain, easy English. It also shrinks long text into a short summary. The agent calls it when you ask ("simply", "tldr", "too technical") and on its own before long or jargon-heavy replies.
+- **simply.** Makes the agent write in plain, clear English and shrinks long text into a short summary. It cleans AI writing habits from everything you read, including commits and specs. Meant to be on in every chat.
 - **wayfinder.** Plans a large piece of work as a map of decision tickets, then resolves them one at a time. This is my edited copy of Matt Pocock's skill. It keeps maps in the project's `.plan/` folder, publishes a copy to a `wayfinder-maps` branch, and pins research subagents to a cheaper model. See `NOTICE`.
 - **wayfinder-master.** Hands ready wayfinder tickets to `wayfinder-runner` threads in batches. It picks the cheapest model that can do each ticket, merges each finished batch and keeps a run log.
 - **wayfinder-runner.** Runs the next wayfinder ticket from start to finish. It implements the ticket, has a council audit it, commits, watches CI, and fixes failures.
