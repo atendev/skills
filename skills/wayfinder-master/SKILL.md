@@ -8,7 +8,7 @@ This thread is a **dispatcher**. It sends tickets to children, runs CI once per 
 
 ## Standing rules
 
-- Run the Jev intake audit once for this thread, as CLAUDE.md says. Its halt rule covers only this thread's own model.
+- Run the Jev model check once for this thread, as CLAUDE.md says. It covers only this thread's own model.
 - The map lives in `.plan/`. Without it, tell the user to run `/wayfinder` and stop. Run `sh ~/.claude/skills/wayfinder/plan-init.sh` once on the master branch, commit what it changed, then read `.plan/README.md` once.
 - Read `.plan/maps/<slug>/map.md` once at the start, and again after each batch merges. Read a ticket body only right before you route it.
 - Refer to every ticket by its name.
@@ -28,7 +28,7 @@ Auto mode is on when the user's message that starts this skill includes the phra
 
 Design approval, a prototype's reaction and hands-on manual steps still wait for the user: point them to that child's thread. A waiting ticket does not hold up the batch merge; merge the finished ones and leave it open.
 
-Everything else stays the same, including the routing in Loop step 2, the active-run check, the batch gate in [Batch merge](#batch-merge) step 5, and the Stop and ask, Shell guard and Jev halt rules.
+Everything else stays the same, including the routing in Loop step 2, the active-run check, the batch gate in [Batch merge](#batch-merge) step 5, and the Stop and ask, Shell guard and Jev model check rules.
 
 ## Loop
 
