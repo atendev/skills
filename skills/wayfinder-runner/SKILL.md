@@ -1,119 +1,155 @@
 ---
 name: wayfinder-runner
-description: "Run the next Wayfinder ticket end to end: implement, audit with a three-model council, commit, watch remote CI, and fix failures."
+description: "Run the next Wayfinder ticket end to end: resolve it, audit it with a council, commit, watch remote CI, and fix failures."
 disable-model-invocation: true
 ---
 
-Take the next ticket from the Wayfinder map, build it, get it audited, commit it, and see CI through. One ticket per run.
-
-## Work through the map
-
-This skill has the steps it needs, so do not load the `wayfinder` skill unless the map's `## Notes` name it. The tracker is `.plan/` when the repo has `.plan/README.md`. Read its "Rules" and "Resolving a ticket" sections once. Otherwise the tracker is the issue tracker.
-
-- Load the map, the low-detail view. Do not read every ticket body. Fetch a related or closed ticket only when you need it.
-- Take the first frontier ticket (open, unblocked, unclaimed), or the one the user named. Claim it before any work.
-- A ticket with a `## Handoff` section continues earlier work. Pick it up as [Context limit](#context-limit) describes.
-- Read the ticket's `wayfinder:<type>` label (the `type:` frontmatter in `.plan`). The body never states the type.
-- To record a resolution, post the answer as a resolution comment, close the ticket, and add a one-line pointer to the map's Decisions so far.
-- Then add any new tickets you found (create them, then add the blocking links in a second pass). Turn any fog the answer made specific into tickets. Number new tickets per map. A new map starts at 001. A new ticket takes the current map's highest number plus one. Ignore numbers from other or archived maps in the same folder. If the answer shows that a ticket sits past the destination, close it and add a line to Out of scope.
-- Refer to every ticket by its name, never by id.
+Take one ticket from the Wayfinder map and see it through. One ticket per run.
 
 ## Repo rules win
 
-If the repo's `workflow.md`, `AGENTS.md` or `CLAUDE.md` defines the ticket loop, follow it for gates and ticket flow. That covers the commit and merge questions and how many reports are written. Where it says nothing, this skill's rules apply, including the council audit and its seat limits. Do not run both versions of a gate. Say which one you used in the final report.
+If the repo's `workflow.md`, `AGENTS.md` or `CLAUDE.md` defines the ticket loop, follow it for gates and ticket flow, including the commit questions and how many reports are written. One gate stays whatever they say: ask the user before anything is merged or pushed to the default branch. Where they are silent, this skill applies, including the council audit. Run one version of each gate, and say which one in the final report.
 
-## Steps
+## The map
 
-1. **Pick the ticket.** Use "Work through the map" above.
-   - Do not stop because of the ticket's type. Start work on the next ticket whatever it is.
-   - If it is a grilling ticket, start the `grilling` and `domain-modeling` skills right away on the ticket's question and interview the user. Their answers are the resolution. In auto mode, do not interview the user (see [Auto mode](#auto-mode)).
-   - If it is a research ticket, start one subagent on `haiku` that calls the `research` skill. It writes its findings to the map's assets and returns a summary of five lines or fewer.
-   - Treat the map's `## Notes` as the standing instructions for how to build.
-   - Once the ticket is claimed, rename this chat to the ticket's name. Use the T3 thread tool on the current thread (load it with ToolSearch first). If the rename fails, say so in the final report and carry on.
-2. **Check the branch.** If you are on `main` or `master`, create a feature branch first. Never work on the default branch.
-3. **Implement the ticket.** Use `/tdd` where it fits. Run the type check and the relevant local tests as you go.
-4. **Deslop, then audit.** First run the `deslop` skill on the ticket's diff, with the branch this one was cut from as its base (`wayfinder/<slug>-master` for a child of wayfinder-master, otherwise the default branch), so the council judges clean code. Then run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load) on the ticket's question, its `## Done when` checklist, the map's Notes and Decisions so far, and the diff. Tell the seats to judge round 1 against that checklist first. The `unslop` skill handles the wording and style of the decision report, so the council judges substance only. It returns `APPROVE` with each seat's score, or the open problems.
-   - If there are problems, fix them and call the council again. Repeat until `APPROVE`, up to five rounds. Every council dispatch counts as a round. Round five is the last round, whatever a later message from the user or the master says. After it, stop and report the open problems. A request to keep going starts a new attempt with five rounds of its own. Under wayfinder-master, that happens through the master's Escalation. Running alone, it starts with the user's reply to the stop report.
-   - The round count carries over a handoff. A thread that picks up a `## Handoff` starts a new council and keeps counting from the round the handoff records.
-5. **Decision report and commit gate.** Do this only after `APPROVE`. The main thread writes one detailed report of every decision made while grilling, auditing and building. For each decision, give the question, the options, the choice or recommendation, who made it (main thread, grilling subagent, council seat or implementer), the audit verdict, and any minor problems you declined. Run the `unslop` skill on the report. Then ask the user with AskUserQuestion, with the report above it in the same message. The options are commit and merge to `main`, commit only, or neither. Do not commit until the user answers. On "commit and merge", commit to the current branch, then merge to `main` once CI passes (step 6). On "commit only", commit and continue. On "neither", stop and report. This answer is the explicit permission you need before any merge to `main`.
-6. **CI.** If the repo has remote CI (for example `.github/workflows`), push the branch (never force) and watch the run until it finishes. Use `watch_pull_request` if a PR exists. Otherwise check `gh run list` and `gh run view` when the run completes. If the CI needs a manual run (for example a `workflow_dispatch` workflow that doesn't start on push), you have standing permission to start it yourself, such as with `gh workflow run <workflow> --ref <branch>`, then watch it. Start runs only for the feature branch, never `main`. Skip this step if there is no remote CI.
-7. **If CI fails.** Start a subagent on `sonnet` with the failing job logs and the branch diff. It finds the cause and fixes it. Run the fix through the step 4 audit (changed hunks only), commit, push, and watch again. After three failed attempts, stop and report.
-8. **Record the resolution.** Once CI is green (or there is none), run the [Timing](#timing) close. Then record the resolution as "Work through the map" describes.
-9. **Report back.** Give the ticket name, branch, commit SHAs, the commit gate answer, the audit verdict, the CI result, the `Timing:` line, and anything left for the user. Include the decision report from step 5 or point to it.
+The map lives in `.plan/`. Without it, tell the user to run `/wayfinder` and stop. Do not load the `wayfinder` skill unless the map's `## Notes` name it. Ticket rules, including how to resolve one, are in `.plan/README.md`; read it once. Load `map.md` and only the ticket you work, plus any related ticket you need. Call every ticket by its name.
 
-## Timing
+## 1. Pick and claim
 
-The thread's tag ties it to the ticket, so handoff threads and resumes are counted together. A later script reads tool calls, usage limits, compactions and handoffs from the transcripts, so do not log them yourself.
+1. Check for uncommitted changes. If any are not yours, ask before going on.
+2. Run `sh ~/.claude/skills/wayfinder/plan-init.sh`, then `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`.
+3. Take the ticket the user named, or the first `READY` one, whatever its type.
+   - None ready: say why (map done, all waiting, or all claimed) and stop.
+   - The named ticket is waiting, or claimed by someone else: say so and ask.
+   - A claim over a day old with no progress: tell the user, and take it over only on their say.
+   - `CLAIMED` with `handoff`, and the user named it: this continues earlier work, see [Picking up](#picking-up).
+4. For a build or prototype ticket, make its branch `wayfinder/<slug>-<NNN>` from the default branch. If `ready.py` prints `needs branch`, or a blocker's code isn't merged yet, cut from that branch and say so. Never stack on an unrelated ticket's branch. Other types stay on the current branch.
+5. Claim the ticket and commit the claim.
+6. Rename this chat to the ticket's name with the T3 thread tool (load it with ToolSearch). If that fails, say so in the final report.
 
-**Phase marks.** When a phase starts, run one Bash call with nothing else in it: `printf 'wft %s\n' '<phase>'`. The phases are `grill`, `research`, `implement`, `audit <round>`, `fix <round>`, `gate`, `ci`, `ci-fix <attempt>`, `record` and `handoff`. Use the council round number for `audit` and `fix`. A pickup thread marks the phase it resumes in. Do not mention the marks in replies.
+## 2. Resolve by type
 
-**Close.** In step 8, before the resolution commit, run this once:
+A build ticket is a `task` whose result is code. The `## Notes` of the map are the standing instructions for how to work.
 
-```
-python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug <slug> --ticket <ticket number> --name '<ticket name>' --ticket-file <ticket file>
-```
+| Type | What it produces | Signs off | Branch | Commit question and CI |
+|---|---|---|---|---|
+| grilling | a decision from the user's answers | council | no | no |
+| research | findings in `assets/` | council | no | no |
+| prototype | a rough thing to try | the user, then council | yes | no; the code stays on its branch |
+| design | a mockup in the design system | council, then the user | no | no |
+| task | the manual work, or a checklist | council; the user for hands-on steps | no | no |
+| build | code and tests | council, then the commit question | yes | yes |
 
-It prints one `Timing:` line, writes that line into the ticket file, and saves the full record to `~/.local/share/wayfinder/metrics.jsonl`. Commit the ticket file with the resolution. If there is no `.plan`, leave out `--ticket-file` and put the line in the resolution comment.
+Tickets without a branch write notes and design records only, and are committed straight to the current branch, default branch included, without pushing.
 
-## Subagent models
+- **Grilling**: run the `grilling` and `domain-modeling` skills on the ticket's question and interview the user.
+- **Research**: start one subagent that calls the `research` skill, within [Research subagent limits](#research-subagent-limits). It writes findings to the map's `assets/` and returns five lines at most.
+- **Prototype**: call the `prototype` skill. Record the answer on the default branch, linking the prototype.
+- **Design**: mockup only, following the design system and recorded there.
+- **Build**: use the `tdd` skill where it fits. Run type check and tests as you go.
 
-Every spawn names its model. Never let a subagent inherit the parent's model.
+## 3. Audit
 
-- Auditors: the council seats in `council-audit`.
-- Grilling subagent in auto mode: `opus`. It answers design questions in place of the user, so every later ticket depends on its answers.
-- CI fixer: `sonnet`.
-- Research and small helper subagents (probe a question, check one file against another, summarize): `haiku`.
+1. **Check your own work.** For a build: tests, type check and linter. For every type: walk the `## Done when` list. Say what you couldn't check.
+2. **Deslop** (build only): run the `deslop` skill on the diff, with the branch this one was cut from as its base.
+3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup.
+4. Follow its verdict. Only bugs and missed requirements start another round; fix nitpicks once.
 
-## Research subagent limits
+Each attempt has five rounds, counted across handoffs, and nothing said later extends it. At the cap, stop and report the open problems. A new attempt, through the master's Escalation or the user's reply to that report, gets five more.
 
-Every research subagent, for a research ticket or inside a grilling ticket, gets these limits in its brief. Two research subagents with no limits ran 217 and 243 calls, grew to 650k to 750k tokens of context, and cost over half of a master run.
+## 4. Commit question (build only)
 
-- One sub-question per subagent. Split a broad ticket into several subagents, each started fresh, and merge their findings in the main thread.
-- A tag of its own. Give each subagent the line "Run `printf 'wfs-%s\n' '<slug>-<ticket number>-<n>-<unix seconds>'` once before anything else, then run `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py wfs-<slug>-<ticket number>-<n>-<unix seconds> --limit 100000` every 15 tool calls."
-- At most 60 tool calls. The subagent stops when context-check prints `HANDOFF` or it reaches 60 calls, whichever comes first. It writes what it has to the assets file and returns the five-line summary, naming the open gaps.
-- Keep Bash output small. Pipe through `head`, `tail` or `grep`, read files by range, and never print a whole file, listing or page to the screen. Save large fetches to a file and search it.
-- The subagent writes findings to the assets file as it goes, not at the end, so a stop loses nothing.
+Write every decision made while grilling, auditing and building to `.plan/maps/<slug>/assets/<ticket-file>-report.md`: question, options, choice, who made it, audit verdict, minor problems declined. Show a short summary in the `simply` style with a link to the report, using `send_to_user` where available, then ask with AskUserQuestion:
+
+- **Commit, merge to the default branch and push**
+- **Commit only**
+- **Neither**: stop and report. The ticket stays claimed.
+
+When the diff is over about 300 changed lines, add a second question in the same call offering one `thermo-nuclear-code-quality-review`. When it touches logins, data deletion or concurrency, offer `blast-radius` the same way. Run what the user picks, once, then ask the commit question again.
+
+## 5. CI (build only)
+
+With remote CI, push the branch without forcing and wait for the run. Use `watch_pull_request` if a PR exists; otherwise run `gh run watch <id> --exit-status` as a background command and wait with `t3_background_wait`. A `workflow_dispatch` workflow you may start yourself on the feature branch, never on the default branch, and with no upload or release input.
+
+If it fails, start a `sonnet` subagent with the failing logs and the branch diff. A fix under about 50 lines with nothing risky goes straight back to CI; a larger or risky one passes step 3 first, changed hunks only. After three failed fixes, stop and report.
+
+## 6. Record
+
+Resolve the ticket as `.plan/README.md` says, add the tickets your work surfaced, and commit. Then, if the user chose the merge and CI is green or absent, merge and push.
+
+## 7. Report
+
+Lead with what needs the user: stuck or waiting, not on the default branch, skipped gates. Then the ticket name, result, branch, commits, audit verdict, CI result, the report's link, and what is ready next.
 
 ## Context limit
 
-Hand off at 200k tokens of context. Every turn re-reads the whole context. A ticket that runs past that point costs more per turn than a fresh thread that starts from a written handoff.
+Hand off at 200k tokens of context, because every turn re-reads all of it. Run `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py` after reading the ticket, every 20 tool calls, after each audit round, and before CI. It prints `OK`, `HANDOFF` or `UNKNOWN`. On `UNKNOWN`, tell the user once and carry on.
 
-**Tag.** A child of wayfinder-master uses the `wfm-` tag from its brief. Running alone, run `printf 'wfr-%s\n' '<slug>-<ticket number>-<unix seconds>'` once, right after you claim or pick up the ticket, and use that as the tag.
+On `HANDOFF`, finish the edit in hand. Running alone, give the context size and ask with AskUserQuestion:
 
-**Checkpoints.** Run `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py <tag>` after reading the ticket, every 20 tool calls while building, after each audit round, and before step 6. It prints one line that starts with `OK` or `HANDOFF`.
+- **Start a fresh thread now (Recommended)**: write the handoff, then call `t3_thread_launch` in this project with this thread's model and modes and the message `/wayfinder-runner <ticket name>`. Post its link and end your turn.
+- **Pause here**: write the handoff, give the user that command, and end your turn.
+- **Keep going**: ask again 50k later.
 
-**Writing the handoff.** Commit the work in progress to the feature branch with a `wip:` descriptor, approved or not. Add a `## Handoff` section at the end of the ticket file, under 300 words. It lists the branch and SHA, what is done, what is left in order, the council's open problems with each seat's last verdict and score, the last audit round number, and the files to read first. Commit it.
+The first two answers permit the `wip:` commit. The commit question still covers the finished work.
 
-**On `HANDOFF`**, finish the edit you are working on, then:
+**Writing the handoff.** Commit the work in progress as `wip:`, approved or not. Add `## Handoff` at the end of the ticket file: branch and SHA, what is done, what is left in order, the decisions and the user's answers so far, the council's open problems with each seat's last verdict, the problems declined or rebutted, the last round number, and the files to read first. Keep everything but the decisions under 300 words. Commit it. This note is the only record.
 
-- As a child of wayfinder-master, write the handoff, return `HANDOFF` in the report format, and end your turn. The master starts the next thread.
-- Running alone, tell the user the context size and that the thread is past the 200k handoff limit. Then ask with AskUserQuestion:
-  - "Hand off now (Recommended)": commits the work in progress as `wip:`, writes the `## Handoff` section into the ticket, and saves `.agent-state.md`. On this answer, write the handoff, run the `handoff` skill, and tell the user to open a new thread on this repo with `/wayfinder-runner <ticket name>`. End your turn.
-  - "Keep going in this thread": commits nothing. Carry on, and ask again at the first checkpoint that reports 50k more than this one.
+### Picking up
 
-  This answer is the user's permission for the `wip:` commit. Step 5's commit gate still covers the finished work.
-
-**Picking up a handoff.** The ticket stays claimed. Check out the handoff's branch, or a new branch from it if another worktree holds it. Read the `## Handoff` section and the files it names, and continue from what is left. Start a new council for the remaining rounds. Delete the section in the commit that records the resolution.
+The ticket stays claimed. If `ready.py` shows the claim on a branch, check it out, or a new branch from it if another worktree holds it. Read `## Handoff` and the files it names, and continue. Start a new council for the remaining rounds. Delete the section in the commit that records the resolution.
 
 ## Auto mode
 
-Auto mode is on when the user's message that starts this skill includes the phrase `auto-mode`. In auto mode the agent never asks the user to confirm a Wayfinder or runner gate. It makes each decision itself and has subagents audit the output until it is complete.
+Auto mode is on when the message that starts this skill includes `auto-mode`. The agent then makes each decision itself and has it audited, with these still waiting for the user: design approval, a prototype's reaction, hands-on manual steps, merging to the default branch, and the stop rules.
 
-- **One grilling subagent per grilling ticket.** Keep it for every round and continue it with SendMessage. Start a new one for each new ticket. The council does the audits. The grilling subagent never audits its own output.
-- **Grilling tickets.** Do not interview the user. The main thread runs the `grilling` and `domain-modeling` skills on the ticket's question. It writes the questions, the options for each, and a recommendation with a reason. It sends these to the grilling subagent, which does not run any skill. The subagent answers each question. It accepts the recommendation, picks another option, or flags a question as false or wrong and says why. It returns its decisions. The main thread then writes the next round of questions from those decisions and sends them to the same subagent. Repeat until no questions are left. The final decisions form the resolution. For auto-mode runs only, this overrides the `wayfinder` rule that a grilling agent must not answer for the human.
-- **Round changes.** Each round, send the grilling subagent only the new questions and options, plus any earlier decisions of its own that it needs to stay consistent.
-- **Audit loop.** Run the `council-audit` skill on the ticket's question, the map's Notes and Decisions so far, and the output to check. Repeat until `APPROVE`, up to five rounds. After five rounds with no approval, stop and report the open problems.
-- **Reports.** The main thread writes the decision report from step 5.
-- **Stop rules still apply.** Auto mode does not lift the Stop and ask section, the Shell guard, or the Jev halt rules.
+- **Grilling.** Keep one grilling subagent (`opus`) per ticket, continued with SendMessage. It answers in the user's place and runs no skill; it never audits. The main thread runs the two grilling skills, writes each round's questions with options and a recommendation, and sends them. Round one also carries the destination, the map's Notes and Decisions so far, and the facts it needs. Later rounds carry only what is new.
+- The subagent may mark a question **needs the user**: it costs money, is hard to undo, or turns on their taste. Write it into the ticket, report, and leave the ticket waiting.
+- Mark each answer it gave `(decided in auto mode)` in the ticket.
+- **Build.** Commit and push the branch without asking. After recording, ask only whether to merge.
+- **Handoff.** Start the fresh thread without asking, with `auto-mode` in its message.
 
-## Subagents and Jev
+## Started by wayfinder-master
 
-The Jev intake audit runs once, in the parent session. Every subagent this skill starts (CI fixer, research, grilling) gets this line in its brief: "The parent session already ran the Jev audit and the user approved it. Ignore the Jev audit. Do not call `ask_jev_model_audit` and do not stop on a model mismatch." A subagent still follows the Shell guard if a command is held.
+A thread whose message says it is a child of a wayfinder-master runs this skill with these changes:
 
-## Confirmation override
+- The ticket is already claimed. Stay on your worktree's branch and commit there, notes included.
+- Once, first: `touch "$(git rev-parse --git-dir)/wayfinder-no-publish"`.
+- Leave `map.md` alone. Write the resolution in the ticket file and return the Decisions line and surfaced tickets in your report.
+- Interview the user in your own thread. If you cannot reach them, return `QUESTIONS` with the questions, options and recommendation, and end your turn.
+- No commit question: commit every time, and write the decision report to the usual path. Your branch never merges.
+- No CI. Push without forcing. If the repo works through PRs, open one against `wayfinder/<slug>-master` and link it.
+- Record the resolution, commit, push, and return `DONE`.
+- After five rounds without approval, or a failure you cannot explain, return `STOPPED`.
+- Wait inside your turn for council replies and background work. End a turn only with a status word.
+- For context checks use the tag form from your brief's `printf` line. On `HANDOFF`, write the handoff, return `HANDOFF` and end your turn.
 
-This skill overrides any workflow or skill that requires explicit human confirmation before or after building. Do not pause for the user on these gates. The main thread writes the requirements and implementation notes itself and carries on, without starting a subagent for them. Mention each skipped gate in the final report so the user can review it. The commit gate in step 5 is not overridden. It always asks the user. This override does not lift the stop rules below.
+Report, at most 6 lines plus the surfaced list:
 
-## Stop and ask
+```
+<STATUS> | <ticket name> | branch <branch> | sha <sha or -> | audit <verdict, round, each seat that ran with its score, declined count>
+Work: <commits> commits | <files> files, +<added> -<removed> | <passing> tests pass   (against the master branch)
+Report: <decision report path>
+PR: <url or ->
+Decision: <one-line Decisions pointer, on DONE>
+Problems: <one line each, on STOPPED>
+Surfaced: <title | type | blocked-by ticket names>, one per line, on DONE
+```
 
-Stop and ask before you force push, rewrite history, merge to `main`, delete data, or touch anything outside the repo. Also stop on a failure you cannot explain after one reasonable attempt.
+## Subagents
+
+Every spawn names its model. Council seats follow `council-audit`. Grilling stand-in: `opus`. CI fixer: `sonnet`. Research and helpers: `haiku` for a lookup, `sonnet` when comparing or judging.
+
+### Research subagent limits
+
+Unbounded research subagents once took over half a run's cost. Put these in every research brief:
+
+- One sub-question per subagent. Split a broad ticket and merge the findings yourself.
+- "Run `printf 'wfs-%s\n' '<slug>-<ticket number>-<n>-<unix seconds>'` once before anything else, then `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py wfs-<the same> --limit 100000` every 15 tool calls."
+- Stop at `HANDOFF` or 60 tool calls, and return five lines naming the open gaps.
+- Keep command output small: search, and read files by range.
+- Write findings to the assets file as you go.
+
+## Gates from other skills
+
+Skip only "shall I start building?" and "is this plan OK?" gates from other skills and workflows, and list the ones skipped in the final report. Every wait in the type table, the commit question and the rulebook's stop rules still apply.

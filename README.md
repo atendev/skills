@@ -5,8 +5,8 @@ My collection of skills for AI coding agents such as Claude Code. Each skill is 
 ## Skills
 
 - **simply.** Makes the agent write in plain, easy English. It also shrinks long text into a short summary. The agent calls it when you ask ("simply", "tldr", "too technical") and on its own before long or jargon-heavy replies.
-- **wayfinder.** Plans a large piece of work as a map of decision tickets, then resolves them one at a time. This is my edited copy of Matt Pocock's skill. It uses a local `.plan/` folder as the tracker and pins research subagents to a cheaper model. See `NOTICE`.
-- **wayfinder-master.** Hands ready wayfinder tickets to `wayfinder-runner` threads in batches. It picks the cheapest model that can do each ticket and merges each finished batch.
+- **wayfinder.** Plans a large piece of work as a map of decision tickets, then resolves them one at a time. This is my edited copy of Matt Pocock's skill. It keeps maps in the project's `.plan/` folder, publishes a copy to a `wayfinder-maps` branch, and pins research subagents to a cheaper model. See `NOTICE`.
+- **wayfinder-master.** Hands ready wayfinder tickets to `wayfinder-runner` threads in batches. It picks the cheapest model that can do each ticket, merges each finished batch and keeps a run log.
 - **wayfinder-runner.** Runs the next wayfinder ticket from start to finish. It implements the ticket, has a three-model council audit it, commits, watches CI, and fixes failures.
 - **council-audit.** Has three auditors from three providers (Claude, Gemini and GPT) judge finished work in parallel. Each returns APPROVE or DISAPPROVE, a score from 1 to 10 and a list of problems. `wayfinder-runner` uses it as its audit gate. Pass `single-mode [model]` to run only the Claude seat when the other providers are out of quota.
 - **youtube-breakdown.** Fetches a YouTube transcript and turns it into a short breakdown with a TL;DR, key points and timestamps.
