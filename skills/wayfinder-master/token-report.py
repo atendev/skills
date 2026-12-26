@@ -2,7 +2,7 @@
 """Token breakdown for a wayfinder-master run, read from Claude Code transcripts.
 
 Usage:
-  token-report.py --since 2026-11-12T18:00:00Z [--baseline claude-opus-5-5] LABEL=MARKER [LABEL=MARKER ...]
+  token-report.py --since 2026-11-12T18:00:00Z [--baseline claude-opus-5-6] LABEL=MARKER [LABEL=MARKER ...]
 
 Each MARKER is a unique string the thread echoed once (see the skill's Token report
 section). The script finds the session transcript containing it under ~/.claude/projects,
@@ -105,7 +105,7 @@ def fmt(n):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--since", required=True, help="ISO timestamp of the run start")
-    ap.add_argument("--baseline", default="claude-opus-5-5", help="model every ticket would use without routing")
+    ap.add_argument("--baseline", default="claude-opus-5-6", help="model every ticket would use without routing")
     ap.add_argument("--prices", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "prices.json"))
     ap.add_argument("threads", nargs="+", metavar="LABEL=MARKER")
     a = ap.parse_args()

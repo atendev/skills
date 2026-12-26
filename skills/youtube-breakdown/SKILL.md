@@ -1,6 +1,7 @@
 ---
 name: youtube-breakdown
 description: Fetch a YouTube video's transcript and turn it into a tight, unslopped breakdown (TL;DR, key points, timestamps). Use whenever the user shares a youtube.com or youtu.be link, or asks to summarize, break down, take notes on, or pull the main points from a YouTube video, talk, podcast episode, or lecture, even if they never say "transcript".
+disable-model-invocation: true
 ---
 
 # YouTube breakdown

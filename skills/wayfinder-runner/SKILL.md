@@ -60,7 +60,8 @@ It prints one `Timing:` line, writes that line into the ticket file, and saves t
 Every spawn names its model. Never let a subagent inherit the parent's model.
 
 - Auditors: the council seats in `council-audit`.
-- CI fixer and the grilling subagent in auto mode: `sonnet`.
+- Grilling subagent in auto mode: `opus`. It answers design questions in place of the user, so every later ticket depends on its answers.
+- CI fixer: `sonnet`.
 - Research and small helper subagents (probe a question, check one file against another, summarize): `haiku`.
 
 ## Research subagent limits
@@ -68,14 +69,14 @@ Every spawn names its model. Never let a subagent inherit the parent's model.
 Every research subagent, for a research ticket or inside a grilling ticket, gets these limits in its brief. Two research subagents with no limits ran 217 and 243 calls, grew to 650k to 750k tokens of context, and cost over half of a master run.
 
 - One sub-question per subagent. Split a broad ticket into several subagents, each started fresh, and merge their findings in the main thread.
-- A tag of its own. Give each subagent the line "Run `printf 'wfs-%s\n' '<slug>-<ticket number>-<n>-<unix seconds>'` once before anything else, then run `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py wfs-<slug>-<ticket number>-<n>-<unix seconds>` every 15 tool calls."
+- A tag of its own. Give each subagent the line "Run `printf 'wfs-%s\n' '<slug>-<ticket number>-<n>-<unix seconds>'` once before anything else, then run `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py wfs-<slug>-<ticket number>-<n>-<unix seconds> --limit 100000` every 15 tool calls."
 - At most 60 tool calls. The subagent stops when context-check prints `HANDOFF` or it reaches 60 calls, whichever comes first. It writes what it has to the assets file and returns the five-line summary, naming the open gaps.
 - Keep Bash output small. Pipe through `head`, `tail` or `grep`, read files by range, and never print a whole file, listing or page to the screen. Save large fetches to a file and search it.
 - The subagent writes findings to the assets file as it goes, not at the end, so a stop loses nothing.
 
 ## Context limit
 
-Hand off at 150k tokens of context. Every turn re-reads the whole context. A ticket that runs past that point costs more per turn than a fresh thread that starts from a written handoff.
+Hand off at 200k tokens of context. Every turn re-reads the whole context. A ticket that runs past that point costs more per turn than a fresh thread that starts from a written handoff.
 
 **Tag.** A child of wayfinder-master uses the `wfm-` tag from its brief. Running alone, run `printf 'wfr-%s\n' '<slug>-<ticket number>-<unix seconds>'` once, right after you claim or pick up the ticket, and use that as the tag.
 
@@ -86,7 +87,7 @@ Hand off at 150k tokens of context. Every turn re-reads the whole context. A tic
 **On `HANDOFF`**, finish the edit you are working on, then:
 
 - As a child of wayfinder-master, write the handoff, return `HANDOFF` in the report format, and end your turn. The master starts the next thread.
-- Running alone, tell the user the context size and that the thread is past the 150k handoff limit. Then ask with AskUserQuestion:
+- Running alone, tell the user the context size and that the thread is past the 200k handoff limit. Then ask with AskUserQuestion:
   - "Hand off now (Recommended)": commits the work in progress as `wip:`, writes the `## Handoff` section into the ticket, and saves `.agent-state.md`. On this answer, write the handoff, run the `handoff` skill, and tell the user to open a new thread on this repo with `/wayfinder-runner <ticket name>`. End your turn.
   - "Keep going in this thread": commits nothing. Carry on, and ask again at the first checkpoint that reports 50k more than this one.
 

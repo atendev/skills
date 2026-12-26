@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print this thread's current context size and whether it passed the handoff limit.
 
-Usage: context-check.py MARKER [--limit 150000]
+Usage: context-check.py MARKER [--limit 200000]
 
 MARKER is the tag the thread echoed once with printf at its start. The script finds the
 newest transcript under ~/.claude/projects where a Bash call printed it (subagent
@@ -54,7 +54,7 @@ def last_context(path):
 
 ap = argparse.ArgumentParser()
 ap.add_argument("marker")
-ap.add_argument("--limit", type=int, default=150000)
+ap.add_argument("--limit", type=int, default=200000)
 a = ap.parse_args()
 tail = a.marker.split("-", 1)[1] if a.marker.startswith(("wfm-", "wfr-", "wfs-")) else a.marker
 cutoff = time.time() - 12 * 3600

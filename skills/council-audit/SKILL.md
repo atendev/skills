@@ -32,7 +32,7 @@ Auto mode runs when the caller passes no mode. `full-mode` skips the quota check
 
 | Seat | How to spawn |
 | --- | --- |
-| `claude` | Agent tool, `model: "haiku"`, `run_in_background: false` |
+| `claude` | Agent tool, `model: "opus"`, `run_in_background: false` |
 | `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model`: a Gemini model, `gemini-4-neon` by default |
 | `gpt` | `delegate_task`, `target.providerInstanceId: "acpRegistry_github_copilot"`, `target.model: "gpt-6.1-sol"` |
 
