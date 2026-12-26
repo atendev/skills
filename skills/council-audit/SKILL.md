@@ -113,6 +113,6 @@ For `gemini` and `gpt`, `<model>` is the `target.model` you sent. For `claude`, 
 
 A seat fails when its call errors, its reply is in the wrong format, or it says DISAPPROVE with `none`. A missing `MODEL` line is not a failure. Retry it once with the same brief.
 
-A `gemini` or `gpt` seat that fails twice is skipped: continue without asking and name it under `Skipped`. Blocking problems it already raised stay open. Where one needs its re-check, ask the user whether your fix or rebuttal settles it. On no, fix it and ask again. If you cannot ask, return `STOPPED`.
+A `gemini` or `gpt` seat that fails twice is skipped: continue without asking and name it under `Skipped`. Blocking problems it already raised stay open. Where one needs its re-check, ask the user whether your fix or rebuttal settles it. On no, fix it, go on from step 3 with a new round to the remaining seats, and ask again after their replies. If you cannot ask, return `STOPPED`.
 
-The `claude` seat must succeed. If it fails twice, return `STOPPED` with `claude seat failed: <reason>` under `Open`.
+The `claude` seat must succeed. If it fails twice, return `STOPPED` with `claude <model> failed` on the first line and `claude seat failed: <reason>` under `Open`.
