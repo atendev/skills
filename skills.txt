@@ -11,5 +11,6 @@ session-pickup: Resumes work from a handoff note
 youtube-breakdown: Turns a YouTube video into a short breakdown
 apple: Apple's design guidelines for its platforms
 ui: Loads the one design guide a UI task needs
+virtual-desktop: Runs GUI checks away from your real screen
 worldbuild: Builds notes for your fictional world
 link-skills: Links your skills folder into every AI tool you use
