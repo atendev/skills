@@ -3,6 +3,9 @@ skill from https://github.com/mattpocock/skills, used under the MIT License.
 My changes are in the tracker lookup, the research subagent steps, and the
 ticket timing marks.
 
+The handoff skill (skills/handoff) is rewritten from the handoff skill in the
+same repository, under the same license.
+
 MIT License
 
 Copyright (c) 2026 Matt Pocock

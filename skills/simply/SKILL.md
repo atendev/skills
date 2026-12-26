@@ -31,7 +31,7 @@ Call it before you write the reply, not after. Don't announce that you are doing
 - The reply is one or two sentences that are already plain.
 - The output is code, a command, a file edit, a commit message, a spec, or structured data such as JSON.
 - The user asked for the full, detailed, or technical version ("go deep", "full detail", "don't simplify").
-- The reply is for another model or tool, such as a subagent brief, tool arguments, or `.agent-state.md`.
+- The reply is for another model or tool, such as a subagent brief, tool arguments, or a handoff note.
 - The skill is already active in this chat. Keep following it. Don't load it again.
 
 ## Modes

@@ -24,7 +24,7 @@ This folder holds Wayfinder maps for the project. Commit it. It is the record of
 - Frontmatter keys: `type` (grilling, prototype, design, research, task), `blocked_by`, `assets`, `claimed_by`, `claimed_at`.
 - Claim a ticket before working on it: set `claimed_by` and `claimed_at` (UTC, `2026-01-31T12:00:00Z`) and commit. A claim over a day old with no progress goes to the user, who says whether to take it over.
 - Never delete a ticket. Update it or rule it out.
-- `.agent-state.md` stays out of git.
+- `.handoff/` stays out of git.
 
 ## Resolving a ticket
 

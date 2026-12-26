@@ -9,6 +9,8 @@ My collection of skills for AI coding agents such as Claude Code. Each skill is 
 - **wayfinder-master.** Hands ready wayfinder tickets to `wayfinder-runner` threads in batches. It picks the cheapest model that can do each ticket, merges each finished batch and keeps a run log.
 - **wayfinder-runner.** Runs the next wayfinder ticket from start to finish. It implements the ticket, has a council audit it, commits, watches CI, and fixes failures.
 - **council-audit.** Has three reviewers from three companies (Claude, Gemini and GPT) judge finished work in parallel. It passes when no bug or missed requirement is left open. `wayfinder-runner` uses it as its audit gate, and you can ask for it directly. Reviewers without quota are skipped. Pass `full-mode` to seat all three without the quota check, or `single-mode [model]` to run only the Claude seat.
+- **handoff.** Saves unfinished work to a note in `.handoff/`, and can continue it in a new T3 thread.
+- **session-pickup.** Resumes work from a handoff note without redoing it.
 - **youtube-breakdown.** Fetches a YouTube transcript and turns it into a short breakdown with a TL;DR, key points and timestamps.
 - **apple.** Applies Apple's Human Interface Guidelines, with exact numbers for tap targets, type sizes, spacing, safe areas and contrast.
 - **link-skills.** Keeps one global skills folder and links it into every AI tool you have installed. The agent calls it when a skill is missing from a tool or after you add a skill.
@@ -46,6 +48,7 @@ Link each skill under the folder name it already has. Some skills call scripts a
 
 - `wayfinder-runner` calls `council-audit`, so install the two together.
 - `council-audit` needs T3 Code's `delegate_task` tool and the Jev toolbox's `get_usage` tool.
+- `handoff` and `session-pickup` work as a pair. Starting a new thread needs T3 Code.
 - The wayfinder skills expect a `.plan/` folder in your project to track maps and tickets.
 - `youtube-breakdown` runs `scripts/yt.py` and needs Python 3.
 
@@ -55,4 +58,4 @@ Make a folder under `skills/` with a `SKILL.md` that starts with a `name` and a 
 
 ## License
 
-MIT. See `LICENSE`. The `wayfinder` skill is derived from Matt Pocock's work, which is also MIT. See `NOTICE`.
+MIT. See `LICENSE`. The `wayfinder` skill is derived from Matt Pocock's work, which is also MIT, as is `handoff`. `session-pickup` is adapted from Lauren Tan's MIT playbook; its `LICENSE` is in the folder. See `NOTICE`.
