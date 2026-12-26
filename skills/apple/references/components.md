@@ -55,7 +55,7 @@ From the HIG component pages, read 2026-12-25. Use the system component first. I
 - Alerts are for problems and risky actions, not information, common undoable actions or app launch.
 - At most three buttons. Use verbs, not "OK", unless the alert only informs.
 - Likely choice on the trailing side or top. Cancel on the leading side or bottom. Include Cancel next to any destructive action.
-- Choices about an action the person just started go in an action sheet, not an alert or menu. Keep it short enough not to scroll. Put destructive choices at the top in the destructive style, and Cancel at the bottom.
+- Choices about an action the person just started go in an action sheet, not an alert or menu. Keep it short enough not to scroll. Put destructive choices at the top in the destructive style, and Cancel at the bottom (upper left on watchOS).
 
 ## Menus and popovers
 

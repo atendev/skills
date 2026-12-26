@@ -90,7 +90,7 @@ Liquid Glass is Apple's current material for the layer of controls and navigatio
 
 ## Web mockups
 
-The HIG gives no values for iPhone, iPad or Mac bar heights, corner radii, blur strength, animation curves or per-device safe areas. Anything you write in CSS for these is an imitation.
+The HIG gives no values for iPhone or iPad bar heights, or for iPhone, iPad or Mac corner radii, blur strength, animation curves or per-device safe areas. The Mac menu bar is 24 pt high. Anything you write in CSS for these is an imitation.
 
 - For exact shapes, use Apple's design files at `https://developer.apple.com/design/resources/`, or check in the Simulator.
 - A usable iPhone frame is 402x874 pt. Leave about 62 pt at the top and 34 pt at the bottom. These are estimates, not HIG values.
