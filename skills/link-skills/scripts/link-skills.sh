@@ -357,7 +357,13 @@ is_stale() {
 
 # True if the link DEST already points at TARGET, which may not exist yet.
 points_at() {
-  [ -L "$1" ] && [ "$(phys_in "$(dirname "$1")" "$(readlink "$1")")" = "$(phys_in / "$2")" ]
+  local raw parent
+  [ -L "$1" ] || return 1
+  raw=$(readlink "$1")
+  [ "$raw" != "$2" ] || return 0
+  parent=$(phys_in "$(dirname "$1")" "$(dirname "$raw")")
+  [ -n "$parent" ] && [ "$(basename "$raw")" = "$(basename "$2")" ] &&
+    [ "$parent" = "$(phys_in / "$(dirname "$2")")" ]
 }
 
 add_stale() {
