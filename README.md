@@ -13,6 +13,7 @@ My collection of skills for AI coding agents such as Claude Code. Each skill is 
 - **session-pickup.** Resumes work from a handoff note without redoing it.
 - **youtube-breakdown.** Fetches a YouTube transcript and turns it into a short breakdown with a TL;DR, key points and timestamps.
 - **apple.** Design rules for Apple platforms from Apple's Human Interface Guidelines: target and text sizes, contrast, Liquid Glass, components and colors. You call it with `/apple`.
+- **ui.** Picks the one design guide a UI task needs (web, Apple or Expo), reads it from `~/.agents/library` and says which it loaded. It asks before the heavier audits. The guides other than `apple` are not in this repo.
 - **worldbuild.** Builds and maintains notes for a fictional setting by interviewing you about it, or with subagents if you say `send it`. You call it with `/worldbuild`.
 - **link-skills.** Keeps one global skills folder and links it into every AI tool you have installed. The agent calls it when a skill is missing from a tool or after you add a skill.
 
@@ -52,6 +53,7 @@ Link each skill under the folder name it already has. Some skills call scripts a
 - `handoff` and `session-pickup` work as a pair. Starting a new thread needs T3 Code.
 - The wayfinder skills expect a `.plan/` folder in your project to track maps and tickets.
 - `worldbuild` needs the `grilling` skill.
+- `ui` needs its design guides in `~/.agents/library`.
 - `youtube-breakdown` runs `scripts/yt.py` and needs [`uv`](https://docs.astral.sh/uv/).
 
 ## Adding a skill
