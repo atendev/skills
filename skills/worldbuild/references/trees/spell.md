@@ -1,7 +1,5 @@
 # Spell / Technique
 
-WA source: `spell.html.twig`.
-
 ## Infobox fields
 
 Shared Name/Status plus: **School/Discipline** (relation to the parent Magic system, if one exists, fact-find first), **Element**, **Level/Tier** (if the system is tiered), **Casting time**, **Duration**, **Range**, **Source** (the specific deity, tradition, or technique line this comes from, if narrower than the whole Magic system).

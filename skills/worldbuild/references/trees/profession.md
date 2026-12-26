@@ -1,7 +1,5 @@
 # Profession / Occupation
 
-WA source: `profession.html.twig`.
-
 ## Infobox fields
 
 Shared Name/Status plus: **Type** (trade, craft, service, or profession requiring licensure), **Legality**, **Social status**, **Typical workplace**, **Pay/Demand** (a short descriptor rather than hard numbers unless the setting's economy needs precision).

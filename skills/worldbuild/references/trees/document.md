@@ -1,6 +1,6 @@
 # Document / Text
 
-WA source: `document.html.twig`. Document differs from Artifact because it is about content, what the text says, rather than the object and what it physically is. A treaty's text matters more than its parchment, while an Artifact's physical properties are the point.
+Document differs from Artifact because it is about content, what the text says, rather than the object and what it physically is. A treaty's text matters more than its parchment, while an Artifact's physical properties are the point.
 
 ## Infobox fields
 

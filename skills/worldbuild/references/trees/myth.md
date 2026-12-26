@@ -1,6 +1,6 @@
 # Myth / Legend
 
-WA source: `myth.html.twig`. A myth is an in-world story. It is distinct from Religion, the belief system, and from Culture, the customs, though it connects heavily to both. A myth can exist independent of organized religion, as folklore, an urban legend, or a campfire story, or it can predate the institution that later adopted it.
+A myth is an in-world story. It is distinct from Religion, the belief system, and from Culture, the customs, though it connects heavily to both. A myth can exist independent of organized religion, as folklore, an urban legend, or a campfire story, or it can predate the institution that later adopted it.
 
 ## Infobox fields
 

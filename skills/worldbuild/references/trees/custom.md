@@ -1,7 +1,5 @@
 # Holiday / Custom / Ritual
 
-WA source: `ritual.html.twig`.
-
 ## Infobox fields
 
 Shared Name/Status plus: **Observed by**, a relation to Culture or Faction, fact-find first; **Location**, a relation, if tied to a specific place; **Frequency/timing**, such as annual, once-in-a-lifetime, or triggered by a specific circumstance.

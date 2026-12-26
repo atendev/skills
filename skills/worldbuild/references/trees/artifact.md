@@ -1,7 +1,5 @@
 # Artifact / Object
 
-WA source: `item.html.twig`.
-
 ## Infobox fields
 
 Shared Name/Status plus: **Type**; **Rarity**; **Value/Price**; **Weight**; **Dimensions**; **Manufacturer**, a relation to Faction or Character; **Current holder**, a relation to Character, fact-find first; **Current location**, a relation to Location; **Condition**.

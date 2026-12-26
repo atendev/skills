@@ -4,6 +4,8 @@ Auto mode builds an entry without interviewing the user. A grilling subagent ans
 
 Auto mode is on when the message that invokes the skill contains `send it` or `auto-mode`. Everything else in that message is the braindump. The trigger phrase means "replace the interview with subagents". It is never an answer to the settings prompt, so every run asks Step A's first prompt.
 
+Save the final settings in `_worldbuild/settings.md` in the notes, so the next run can offer them again.
+
 ## Settings
 
 | Setting | Default | Other choices |
@@ -13,10 +15,10 @@ Auto mode is on when the message that invokes the skill contains `send it` or `a
 | Canon handling | Protect canon | Stop on conflict, Loose |
 | Stub notes | Off | On |
 | Audit model | `sonnet` | `opus`, `haiku` |
-| Audit rounds | 5 | 3, 8 |
-| Tree depth | Full | Standard (skip optional branches), Infobox only |
+| Audit rounds | 5 | 3 |
+| Tree depth | Full | Standard (skip optional branches), Basic facts only |
 | Draft gate | Off | On |
-| Output template | Default template for the category | The user's style guide |
+| Style guide | The one saved for this project, else none | One found in the notes or mentioned by the user |
 
 The model names are Claude Code's subagent models. On another host, map each one to that host's closest model and say so in the settings prompt.
 
@@ -30,19 +32,19 @@ Canon handling choices:
 
 Run after Step 1 (the notes are located) and before Step 2, on every auto-mode run. Ask with the host's structured question tool (`AskUserQuestion` in Claude Code). Put the default first in every question and label it `(Recommended)`. If the braindump names a specific setting value ("use fable", "audit with haiku"), pre-fill it and show it as already chosen in the first prompt's question text. The first prompt still runs. If the host has no structured question tool, ask the same questions as one numbered list with the defaults shown and accept "defaults" as the answer.
 
-1. **First prompt, one question.** "Run auto mode with the defaults?" List the defaults table in the question text in one line each. Options are "Use defaults (Recommended)" and "Customize". On "Use defaults", go to Step 2.
+1. **First prompt, one question.** "Run auto mode with the defaults?" List the defaults table in the question text in one line each. Options are "Use defaults (Recommended)" and "Customize". If settings are saved for this project, list those too, put "Same as last time (Recommended)" first, and drop the label from "Use defaults". On "Same as last time" or "Use defaults", go to Step 2.
 2. **Second prompt, creative settings.** Four questions: grilling model, invention, canon handling, stub notes.
 3. **Third prompt, process settings.** Four questions: audit model, audit rounds, tree depth, draft gate.
-4. **Output template.** Ask only if the notes contain a file that looks like a style guide, or the user mentioned one. Options are "Default template (Recommended)" and the style guide's path.
+4. **Style guide.** Ask only if none is saved for this project and the notes contain one or the user mentioned one. Options are "No style guide (Recommended)" and its path.
 
 The step is done when the user has answered the first prompt and every setting has a value. Echo the final settings in one line before continuing.
 
 ## Changes to Steps 2 to 8
 
-Steps 1, 3, and 6 run as written. The others change as follows.
+Steps 1, 3, and 6 run as written, except that Step A asks Step 6's question. The others change as follows.
 
 - **Step 2, ambiguous category.** Pick the most likely category and record the choice as an assumption for the report.
-- **Step 2a, no tree.** Draft the tree as written, then send it to the auditing subagent instead of the user. Save it once the auditor approves.
+- **Step 2a, no tree.** Draft the tree as written, then send it to the auditing subagent instead of the user. Save it to `_worldbuild/trees/` once the auditor approves. Hold any "make it global?" question for the final report.
 - **Step 4, mode.** Decide from Step 3's search. Record the choice as an assumption.
 - **Step 5, braindump.** The invoking message is the braindump.
 - **Step 7, grilling.** Replace it with Steps B and C below.
@@ -64,9 +66,9 @@ Start one grilling subagent on the grilling model. Its brief:
 - Each answer carries a one-line reason, a source tag (`braindump`, `canon`, or `invented`), and the canon paths it relied on.
 - It keeps every answer consistent with the canon packet and with its own earlier answers. Under Stop on conflict, it reports a braindump conflict instead of answering, and the main thread stops and asks the user.
 
-Continue the same subagent across rounds with the host's message tool (`SendMessage` in Claude Code). Each round, send only the new questions and the earlier answers they depend on. Build the next round from its answers, as grilling would from a user's. The loop is done when grilling's frontier is empty. Grilling's confirmation gate is met by the audit in Step D.
+Continue the same subagent across rounds with the host's message tool (`SendMessage` in Claude Code). Each round, send only the new questions and the earlier answers they depend on. Build the next round from its answers, as grilling would from a user's. After each round, save the settled answers to `_worldbuild/drafts/{name}.answers.md`. The loop is done when grilling's frontier is empty. Grilling's confirmation gate is met by the audit in Step D.
 
-In the final round, the grilling subagent writes the draft. It fills the template from Step 6 following Step 8's rules for infobox, prose, links, and omitted fields. If stub notes are on, it also writes a stub for each new named entity the draft introduces, holding only settled facts and a line marking it as an auto-mode stub.
+In the final round, the grilling subagent writes the draft. It follows Step 8's rules for title, Infobox facts, section headings, links, voice, and omissions, and any style guide. If stub notes are on, it also writes a stub for each new named entity the draft introduces, holding only settled facts and a line marking it as an auto-mode stub.
 
 ## Step D. Audit loop
 
@@ -81,15 +83,15 @@ The auditor checks:
 - Tone, naming, and linking conventions that differ from the existing notes.
 - Tree branches the draft skipped at the chosen depth.
 
-It returns `APPROVE` or a numbered list of problems. Each problem quotes the draft sentence and cites the canon it breaks as `path:line`. Drop any canon objection that has no citation. Convention and coverage objections cite the note or tree branch they compare against.
+It marks each problem `blocking` (a canon or rule break, or a skipped required branch) or `minor` (a small style point). It returns `APPROVE` when nothing is blocking, along with any minor points, and otherwise a numbered list of problems. Each problem quotes the draft sentence and cites the canon it breaks as `path:line`. Drop any canon objection that has no citation. Convention and coverage objections cite the note or tree branch they compare against.
 
-Send the problems to the grilling subagent. It revises, or disputes a problem by citing canon that supports its version. Send the auditor only the changed parts, the disputes, and its own open objections. Repeat until `APPROVE` or until the audit rounds run out. The auditor never edits the draft.
+Send the problems to the grilling subagent. Minor points are fixed once and not rechecked, and never start another round. For blocking problems it revises, or disputes a problem by citing canon that supports its version. Send the auditor only the changed parts, the disputes, and its own open objections. Repeat until `APPROVE` or until the audit rounds (at most 5) run out. The auditor never edits the draft.
 
 ## Step E. Write and report
 
-- **Approved, draft gate off.** Write the entry and stubs to the notes as Step 8 describes. In revision mode, edit the target note in place.
-- **Approved, draft gate on.** Write to `{name}.draft.md` beside where the entry belongs, report, and wait. On the user's OK, move it to the final name. If the user asks for changes, send them to the grilling subagent and run one more audit before writing.
-- **Out of audit rounds.** Write to `{name}.draft.md`, report the open objections, and stop.
+- **Approved, draft gate off.** Write the entry and stubs to the notes as Step 8 describes, then delete the drafts. In revision mode, edit the target note in place.
+- **Approved, draft gate on.** Write to `_worldbuild/drafts/{name}.note.md`, report, and wait. On the user's OK, write it to its final place as Step 8 describes and delete the drafts. If the user asks for changes, send them to the grilling subagent and run one more audit before writing.
+- **Out of audit rounds.** Write to `_worldbuild/drafts/{name}.note.md`, report the open objections, and stop.
 
 The report lists:
 
@@ -99,10 +101,12 @@ The report lists:
 4. Braindump conflicts with canon and which version the draft follows.
 5. Proposed retcons, under Loose only.
 6. The audit result and the number of rounds.
+7. Other notes that should mention or link the new one, as proposals.
+8. "Make it global?" for a new general tree (default no).
 
 Then continue with Step 9.
 
 ## Limits
 
-- Auto mode writes only the target entry, its stubs, and the draft file. It reports changes to any other note as proposals.
+- Auto mode writes only the target entry, its stubs, and files under `_worldbuild/`, plus a global tree if the user says yes. It reports changes to any other note as proposals.
 - If the host cannot start subagents, run the grilling and auditing roles inline one after the other, and warn the user once that the audit is not independent.

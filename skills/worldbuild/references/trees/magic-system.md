@@ -1,6 +1,6 @@
 # Magic System
 
-No dedicated WA "magic system" template exists. This tree is hand-drafted, loosely based on the field vocabulary in `spell.html.twig`, which covers school, discipline, element, and source, to define what a system needs so that individual spells make sense later.
+Define what a system needs so that individual spells make sense later.
 
 ## Infobox fields
 
@@ -13,7 +13,7 @@ Shared Name/Status plus the following. **Source of power**, such as a deity, an 
 - What does it cost to use? Is the cost consistent, or does it scale with power or frequency of use?
 - What are the hard limits, the things this magic cannot do regardless of skill or cost? A system with no real limits tends to flatten narrative tension, so ask this explicitly rather than leaving it open.
 - Is magic common knowledge, or is it hidden, feared, or regulated? Fact-find against Faction and political material first. A system with legal restrictions implies an enforcing body worth linking.
-- What does using this magic look, sound, and feel like, to the caster and to anyone nearby? No WA field covers this, but a writer needs it most when a scene involves magic being used. A system can be mechanically well defined and still leave a writer with nothing to describe in the moment.
+- What does using this magic look, sound, and feel like, to the caster and to anyone nearby? A writer needs it most when a scene involves magic being used. A system can be mechanically well defined and still leave a writer with nothing to describe in the moment.
 
 ## Document sections (prose body)
 

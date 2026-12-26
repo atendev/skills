@@ -38,6 +38,8 @@ Omit any of the above that don't apply or weren't settled. This list is long bec
 
 ## Document sections (prose body)
 
+Where a bold name is followed by a list, each listed item is a subheading under it.
+
 **Physical Description:** General Condition, Body Features, Facial Features, Identifying Characteristics, Physical Quirks, Sensory Perception, Special Abilities, Clothing & Accessories, Items & Equipment.
 
 **Mental Characteristics:** Personal History, Education, Employment, Achievements, Failures, Mental Trauma, Intellectual Characteristics, Morality & Philosophy, Taboos.
@@ -46,9 +48,9 @@ Omit any of the above that don't apply or weren't settled. This list is long bec
 
 **Social:** Contacts & Relations, Family Ties, Religious Views, Social Aptitude, Mannerisms, Hobbies, **Speech**, the section most directly built from in-character interview mode when that mode is used.
 
-**Secrets.** What this character is hiding, from whom, and what happens if it comes out. WA's field set omits this because it is a wiki-reference template, not a fiction-craft one. It is often the most useful thing to nail down for a character who will appear in a story, since dramatic irony and reveals depend on it. Ask directly rather than assuming a character has no secrets because none came up elsewhere in the interview.
+**Secrets.** What this character is hiding, from whom, and what happens if it comes out. It is often the most useful thing to nail down for a character who will appear in a story, since dramatic irony and reveals depend on it. Ask directly rather than assuming a character has no secrets because none came up elsewhere in the interview.
 
-**Narrative Role & Arc.** WA also omits this. It differs from `_shared.md`'s Narrative function, which asks how *often* this character appears. This section asks *how they change*, if at all, over the course of the story, and what role they play relative to other named characters, such as protagonist, antagonist, foil, mentor, or obstacle. Fact-find existing Character notes for who they are positioned against before asking. Skip this section for a minor or static character rather than forcing an arc onto someone who doesn't need one.
+**Narrative Role & Arc.** It differs from `_shared.md`'s Narrative function, which asks how *often* this character appears. This section asks *how they change*, if at all, over the course of the story, and what role they play relative to other named characters, such as protagonist, antagonist, foil, mentor, or obstacle. Fact-find existing Character notes for who they are positioned against before asking. Skip this section for a minor or static character rather than forcing an arc onto someone who doesn't need one.
 
 **Wealth & Financial State.**
 

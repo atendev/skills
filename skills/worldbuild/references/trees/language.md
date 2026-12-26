@@ -1,7 +1,5 @@
 # Language / Script
 
-WA source: `language.html.twig`.
-
 ## Infobox fields
 
 Shared Name/Status plus the following. **Alphabet/script**, or a note that the language is unwritten. **Geographic distribution**. **Speaker ethnicities/cultures**, as a relation, fact-find first.

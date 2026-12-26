@@ -1,7 +1,5 @@
 # Culture
 
-WA source: `ethnicity.html.twig`. It is one of the richest single-template matches, especially for naming conventions and social ideals.
-
 ## Infobox fields
 
 Shared Name/Status plus: **Species**, a relation, if this culture belongs to a specific species or people; **Geographic origin/homeland**, a relation to Location; **Technological level**.
@@ -14,7 +12,7 @@ Shared Name/Status plus: **Species**, a relation, if this culture belongs to a s
 
 **Customs & Etiquette.** Daily customs, dress code, etiquette, and taboos.
 
-**Cuisine & Food Culture.** WA's `ethnicity` fields omit this, though it is one of the most commonly used and narratively productive worldbuilding elements. It covers what is eaten, dining customs, food taboos, and what a meal signals socially. Ask about it, even briefly, rather than leaving it to be improvised inconsistently later.
+**Cuisine & Food Culture.** This is one of the most commonly used and narratively productive worldbuilding elements. It covers what is eaten, dining customs, food taboos, and what a meal signals socially. Ask about it, even briefly, rather than leaving it to be improvised inconsistently later.
 
 **Rites of Passage.** Coming-of-age rites, funerary customs, and any other major life-transition ritual not substantial enough for its own Holiday/Custom note.
 

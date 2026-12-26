@@ -1,6 +1,6 @@
 # Historical Event / Era
 
-WA source: `militaryConflict.html.twig`, but that covers only wars. This tree extends it to any bounded historical event, with the military branch as one option among several.
+Covers any bounded historical event, with the military branch as one option among several.
 
 ## Infobox fields
 
@@ -15,7 +15,7 @@ Shared Name/Status plus the following. **Type** is one of war, founding, catacly
 
 - Who were the belligerents, and what triggered the engagement? This is the prelude.
 - What was the battlefield or theater like, and did terrain or location shape the outcome?
-- What did it cost in casualties, destruction, and resources spent? WA's `militaryConflict` fields skip this. They go from engagement straight to outcome without asking what was lost on the way, and cost is often what makes a war's legacy feel earned rather than abstract.
+- What did it cost in casualties, destruction, and resources spent? Cost is often what makes a war's legacy feel earned rather than abstract.
 - What was the outcome, and is it disputed because different sides tell it differently?
 
 Document sections: **Prelude**, **Belligerents & Deployment**, **Battlefield**, **Engagement** (the course of events), **Casualties & Cost**, **Outcome & Result**, **Aftermath**, **Legacy**.

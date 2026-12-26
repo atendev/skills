@@ -1,6 +1,6 @@
 # Vehicle / Ship / Mount
 
-WA source: `vehicle.html.twig`. It leans heavily toward sci-fi and naval vessels (armament, hangar, sensors). Treat those fields as optional in a setting where "vehicle" means a horse-drawn cart or a riding beast.
+Treat the sci-fi and naval fields (armament, hangar, sensors) as optional in a setting where "vehicle" means a horse-drawn cart or a riding beast.
 
 ## Infobox fields
 

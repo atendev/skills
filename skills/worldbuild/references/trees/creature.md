@@ -1,6 +1,6 @@
 # Creature / Monster
 
-No dedicated WA source. This reuses Species' non-sapient branch at a narrower scale, often for an individual of note, such as a specific named monster or a distinct creature type too minor to warrant a full Species entry.
+This reuses Species' non-sapient branch at a narrower scale, often for an individual of note, such as a specific named monster or a distinct creature type too minor to warrant a full Species entry.
 
 ## Infobox fields
 

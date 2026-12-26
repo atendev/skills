@@ -1,6 +1,6 @@
 # Technology / Tech System
 
-WA source: `technology.html.twig`. It is short compared to most WA templates, so technology entries in most settings should stay lean unless the technology works like a magic system. In that case, use that category's Cost/Access/Limitation questions instead.
+Technology entries in most settings should stay lean unless the technology works like a magic system. In that case, use that category's Cost/Access/Limitation questions instead.
 
 ## Infobox fields
 

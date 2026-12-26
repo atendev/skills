@@ -1,6 +1,6 @@
 # Condition / Affliction
 
-WA source: `condition.html.twig`. Covers disease, curses, and magical afflictions under one flexible shape.
+Covers disease, curses, and magical afflictions under one flexible shape.
 
 ## Infobox fields
 

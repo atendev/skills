@@ -36,12 +36,12 @@ Interview questions:
 
 - **Nature & laws**: what works differently here than in the baseline world? Gravity, time, magic, death, memory, identity, or the senses. Ask only about the ones that matter for this plane, not a checklist of all of them.
 - **Layout**: one continuous landscape, layers, an infinite expanse, fragments, or a shape set by whoever perceives it?
-- **First moments**: what is it like to arrive here for the first time? No WA field covers this, but it is the part of a plane that a story actually shows on the page.
+- **First moments**: what is it like to arrive here for the first time? It is the part of a plane that a story actually shows on the page.
 - **Denizens**: who or what lives here, and does any of it act in the story? Check the Connections fragment first.
 - **Entry & exit**: every known way in and out, who controls each, and what each costs. Check the notes first. Many settings mention entry methods in passing in artifact, religion, or faction notes.
 - **Effects on visitors**: what does staying here do to someone over time? What are the hazards?
 - **Relationship to the mortal or baseline world**: how does the plane leak into or shape ordinary life, through ghosts, dreams, seasons, weather, or magic?
-- **Belief vs. truth**: what do people in the world believe this plane is, and what is it actually? WA's reference-style fields don't ask this. It is worth asking because the gap between the two is usually where the story is.
+- **Belief vs. truth**: what do people in the world believe this plane is, and what is it actually? It is worth asking because the gap between the two is usually where the story is.
 
 ## Crafted / demiplane branch
 
@@ -77,9 +77,9 @@ Ask only if the setting is a game or TTRPG and the plane will be visited in play
 
 ## Document sections for the prose body
 
-**Overview**, **Cosmological Position**, **Nature & Laws**, **Geography & Features**, **Sensory & Arrival**, **Denizens**, **Entry & Exit**, **Effects & Hazards**, **Resources & Valuables**, **Relationship to the Mortal World**, **History**, and **Secrets**. Secrets holds the belief-vs-truth answer and anything else not publicly known, flagged as such.
+**Overview**, **Cosmological Position**, **Nature & Laws**, **Geography & Features**, **Sensory & Arrival**, **Denizens**, **Entry & Exit**, **Effects & Hazards**, **Resources & Valuables**, **Relationship to the Mortal World**, **History**, and **Secrets**. Secrets holds the belief-vs-truth answer and anything else not publicly known, flagged as such, with which characters or factions know it, if established.
 
-Type-specific sections: **Purpose & Construction** for Crafted, **Sovereign's Will** for Domain, **Connections & Navigation** for Transitive, and **Essence** for Natural. **Mechanics** appears only in game settings.
+Type-specific sections: **Purpose & Construction** for Crafted, **Sovereign's Will** for Domain, **Connections & Navigation** for Transitive, and **Essence** for Natural. **Mechanics** appears only in game settings. Type-specific sections go right after Nature & Laws, and Mechanics goes last.
 
 Skip any section that does not apply. A transitive void, for example, may have no Resources.
 

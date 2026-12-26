@@ -40,11 +40,11 @@ Interview questions:
 - What is its rough scale and social character? Does everyone know everyone, or is it anonymous enough for a stranger to disappear into?
 - What does it depend on economically?
 - What would a visitor notice in the first few minutes, such as sound, smell, or architecture? What one detail makes this place itself and not a generic stand-in?
-- Does this place change by season or time of day, like a market square that is dead at dawn and chaotic by noon, or a town that floods every spring? WA's fields describe a place statically, but ask this for anywhere the story is likely to revisit more than once.
+- Does this place change by season or time of day, like a market square that is dead at dawn and chaotic by noon, or a town that floods every spring? Ask this for anywhere the story is likely to revisit more than once.
 - How does it defend itself, if at all? It might have walls, a garrison, natural terrain, or nothing.
 - What notable guilds or factions operate here? Fact-find first, and check for existing Faction notes tagged to this location before asking.
 
-Additional document sections beyond the baseline of Geography, Flora & Fauna, and Natural Resources: **Demographics**, **Government**, **Defences**, **Industry**, **Infrastructure** (roads, water, and sanitation, as granular as the setting warrants), **Assets** (notable resources or valuables belonging to the settlement as a whole), **Guilds & Factions**, **History**, **Architecture**, **Sensory & Seasonal Variation** (what it is like at different times of day or year; WA's settlement fields describe the place as a fixed snapshot).
+Additional document sections beyond the baseline of Geography, Flora & Fauna, and Natural Resources: **Demographics**, **Government**, **Defences**, **Industry**, **Infrastructure** (roads, water, and sanitation, as granular as the setting warrants), **Assets** (notable resources or valuables belonging to the settlement as a whole), **Guilds & Factions**, **History**, **Architecture**, **Sensory & Seasonal Variation** (what it is like at different times of day or year).
 
 ## Wilderness / natural feature branch
 
@@ -78,7 +78,7 @@ Interview questions:
 - What, if anything, unifies it culturally or politically?
 - How would a character know they had crossed into it?
 
-Document sections: generally the baseline three plus whatever the constituent locations do not already cover. A region note should not duplicate detail that belongs in one of its settlements or landmarks. It should stay at the level of what is true across the whole area.
+Document sections: generally the baseline three plus whatever the constituent locations do not already cover. A region note should not duplicate detail that belongs in one of its settlements or landmarks. It should stay at the level of what is true across the whole area. If the region recurs in the narrative, borrow whichever Structure/landmark sections apply, as for wilderness.
 
 ## Then append `_shared.md`
 

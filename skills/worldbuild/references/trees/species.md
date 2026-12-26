@@ -18,7 +18,7 @@ Does this species have culture, language, and individual agency worth documentin
 
 ## Document sections (prose body)
 
-Universal: **Anatomy & Physical Traits**, **Sensory Capabilities**. WA's `species` fields leave this out, but it matters for writing from this species' point of view. Do they perceive the world differently than a human does (echolocation, infrared vision, no sense of smell, entirely different sensory priorities)? Skip it if the species senses the world like a human, and don't force an answer where "same as human" is the honest one. **Ecology & Habitat** (diet, biocycle, growth rate, symbiotic relationships), **Genetics & Ancestry** (related or descendant species, linked rather than duplicated), **History**, **Interspecies Relations**.
+Universal: **Anatomy & Physical Traits**, **Sensory Capabilities**. This matters for writing from this species' point of view. Do they perceive the world differently than a human does (echolocation, infrared vision, no sense of smell, entirely different sensory priorities)? Skip it if the species senses the world like a human, and don't force an answer where "same as human" is the honest one. **Ecology & Habitat** (diet, biocycle, growth rate, symbiotic relationships), **Genetics & Ancestry** (related or descendant species, linked rather than duplicated), **History**, **Interspecies Relations**.
 
 Sapient-only additional: **Culture & Customs**, **Naming Traditions**, **Social Structure**, **Etiquette & Taboos**, **Historical Figures**, **Myths & Legends** (link to Myth notes), **Languages** (relation), **Ethnicities** (relation to Culture notes, if the species has sub-cultures), **Major Organizations** (relation to Faction).
 

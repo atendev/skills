@@ -1,6 +1,6 @@
 # Material / Resource
 
-WA source: `material.html.twig`. It includes fields such as melting point and elemental notation that are meant for hard-SF or chemistry-literate settings. Skip those entirely for a setting that does not need that level of physical detail rather than asking anyway.
+Fields such as melting point and elemental notation are meant for hard-SF or chemistry-literate settings. Skip those entirely for a setting that does not need that level of physical detail rather than asking anyway.
 
 ## Infobox fields
 
