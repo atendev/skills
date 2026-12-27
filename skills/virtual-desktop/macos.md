@@ -1,6 +1,6 @@
 # macOS
 
-**Untested.** Nothing here has run on a Mac. Check each command with `xcrun simctl help <subcommand>` or `tart <subcommand> --help` before relying on it, and tell the user what differed.
+The Tart route was tried on a Mac mini (macOS 27.3.1, 2026-12-27). The Simulator route is **untested**: check each command with `xcrun simctl help <subcommand>` before relying on it, and tell the user what differed.
 
 macOS has no private desktop session to start on the user's account. Anything opened there, and `screencapture` run there, uses the real screen. Use one of these two routes.
 
@@ -27,17 +27,21 @@ Untested: every command. No source read gives the argument order of `create`, `i
 
 ## Mac app: a macOS VM with Tart
 
-[Tart](https://tart.run/quick-start/), the source for these commands, runs a macOS guest on Apple silicon. Installing it (`brew install openai/tools/tart`) and pulling an image (tens of GB) need the user's yes first.
+[Tart](https://tart.run/quick-start/) runs a macOS guest on Apple silicon. Installing it and pulling an image (27 GB download, 33 GB on disk) need the user's yes first.
 
 ```bash
+brew trust --formula openai/tools/softnet    # a Tart dependency; brew refuses it untrusted
+brew install openai/tools/tart
 tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest agent-test
-tart run agent-test --no-graphics &    # no window on the host
-ssh admin@"$(tart ip agent-test --wait 120)"    # image default password: admin
-# build or copy the app into the guest, then run `open <app>` and `screencapture -x shot.png` there
+tart run agent-test --no-graphics > tart-run.log 2>&1 &    # no window on the host
+tart ip agent-test --wait 120    # returns once the guest is up
+tart exec agent-test sh -c 'screencapture -x shot.png && ls -l shot.png'    # no password
 tart stop agent-test
 tart delete agent-test
 ```
 
-Untested: every command, and whether `open` and `screencapture` work over SSH. macOS may require Screen Recording permission or a logged-in graphical session inside the guest. If they fail, run `tart run agent-test --vnc-experimental --no-graphics` and drive the guest over the VNC address it prints.
+`tart exec` runs a command in the guest without a password, and `screencapture` works through it. SSH (`admin`, password `admin`) also works but asks for the password.
+
+Untested: starting an app through `tart exec`, and copying files out of the guest with it (`tart exec agent-test cat shot.png > shot.png`). `open -a TextEdit` followed by `screencapture` worked over SSH.
 
 Stop and delete only the VM and simulator you created.
