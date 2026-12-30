@@ -44,7 +44,7 @@ folder: <absolute path> | branch: <name> | committed: <yes/no> | tests: <result>
 skills: <which to load>
 ```
 
-- At most 1,000 tokens. Over that, cut findings first, never the request or the decisions; a long request may go over the cap.
+- At most 2,500 tokens. Over that, cut findings first, never the request or the decisions; a long request may go over the cap.
 - The request stays word for word. The rest is caveman style: no articles or filler.
 - Point to specs, commits, diffs and issues by path or URL.
 - Leave out empty sections.
