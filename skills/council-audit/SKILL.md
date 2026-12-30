@@ -36,7 +36,7 @@ Call `orchestrator_capabilities` once per thread before the first `delegate_task
 
 Each `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation: "shared"`, so it reads this checkout, uncommitted work included. Every spawn is fresh and sees only its own brief.
 
-The `gemini` seat needs `full-access`: Antigravity otherwise waits for a human click and stalls. If T3 rejects it as above the caller's mode, spawn the seat with `auto-accept-edits`.
+The `gemini` seat needs `full-access`: Antigravity otherwise waits for a human click and stalls. If T3 rejects it as above the caller's mode, spawn the seat with `auto`.
 
 Start both `delegate_task` seats, then the `claude` seat, so they run at once. If `claude` returns while a delegate is still running, end your turn. Each delegate's completion wakes this thread; read its reply with `task_status`. Start triage, and change no files, only once every seat you started has replied or been skipped.
 
