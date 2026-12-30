@@ -142,7 +142,7 @@ If the user asks you to keep retrying a stopped ticket, each request buys one re
 
 ## Handoff
 
-A `HANDOFF` without a `Limit:` line means the child passed 200k tokens of context, committed its work, and wrote a `## Handoff` section into the ticket on its branch. A fresh thread that starts from that section costs less per turn than the old one. Handle it without asking the user:
+A `HANDOFF` without a `Limit:` line means the child passed 300k tokens of context, committed its work, and wrote a `## Handoff` section into the ticket on its branch. A fresh thread that starts from that section costs less per turn than the old one. Handle it without asking the user:
 
 1. Call `delegate_task` with the old child's model, effort, role and `isolation: "worktree"`, a title of `<ticket name> (handoff <n>)`, and the [Child brief](#child-brief) with this line added at its end: "Pick up the `## Handoff` section in the ticket on branch `<branch>` at `<sha>`. Create a new branch from it, because the old worktree still holds that branch."
 2. Replace the ticket's `taskId` and `childThreadId` with the new ones. From now on, Escalation acts on the new thread.

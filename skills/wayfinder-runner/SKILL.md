@@ -83,7 +83,7 @@ Lead with what needs the user: stuck or waiting, not on the default branch, skip
 
 ## Context limit
 
-Hand off at 200k tokens of context, because every turn re-reads all of it. Run `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py` after reading the ticket, every 20 tool calls, after each audit round, and before CI. It prints `OK`, `HANDOFF` or `UNKNOWN`. On `UNKNOWN`, tell the user once and carry on.
+Hand off at 300k tokens of context, because every turn re-reads all of it. Run `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py` after reading the ticket, every 20 tool calls, after each audit round, and before CI. It prints `OK`, `HANDOFF` or `UNKNOWN`. On `UNKNOWN`, tell the user once and carry on.
 
 On `HANDOFF`, finish the edit in hand. Running alone, give the context size and ask with AskUserQuestion:
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print a thread's current context size and whether it passed the handoff limit.
 
-Usage: context-check.py [MARKER] [--limit 200000]
+Usage: context-check.py [MARKER] [--limit 300000]
 
 With no MARKER the script reads this session's own transcript, found by
 CLAUDE_CODE_SESSION_ID. A subagent shares its parent's session ID, so it echoes a tag
@@ -70,7 +70,7 @@ def own_session():
 
 ap = argparse.ArgumentParser()
 ap.add_argument("marker", nargs="?")
-ap.add_argument("--limit", type=int, default=200000)
+ap.add_argument("--limit", type=int, default=300000)
 a = ap.parse_args()
 path = tagged(a.marker) if a.marker else own_session()
 ctx = last_context(path) if path else 0
