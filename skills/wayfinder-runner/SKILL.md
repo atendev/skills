@@ -81,6 +81,15 @@ Resolve the ticket as `.plan/README.md` says, add the tickets your work surfaced
 
 Lead with what needs the user: stuck or waiting, not on the default branch, skipped gates. Then the ticket name, result, branch, commits, audit verdict, CI result, the report's link, and what is ready next.
 
+## 8. Next ticket
+
+Running alone, in auto mode too, once the ticket is recorded and `ready.py` shows another `READY` ticket: send the step 7 report with `send_to_user`, then ask with AskUserQuestion, naming that ticket:
+
+- **Start the next ticket and settle this thread**: call `t3_thread_launch` in this project with this thread's model and modes and the message `/wayfinder-runner <next ticket name>`, plus `auto-mode` if this run had it. Post its link, then settle this thread with `t3_thread_organize` and end your turn. If the launch fails, say so and leave this thread unsettled.
+- **Stop here**: end your turn and do nothing else.
+
+A child of a wayfinder-master skips this step: the master picks the next ticket.
+
 ## Context limit
 
 Hand off at 300k tokens of context, because every turn re-reads all of it. Run `python3 -I ~/.claude/skills/wayfinder-runner/context-check.py` after reading the ticket, every 20 tool calls, after each audit round, and before CI. It prints `OK`, `HANDOFF` or `UNKNOWN`. On `UNKNOWN`, tell the user once and carry on.
