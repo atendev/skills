@@ -137,18 +137,18 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
    2. Delete the local branch with `git branch -d <branch>`.
    3. If it was pushed, delete the remote branch with `git push origin --delete <branch>`.
 
-   Never force a delete. Leave these alone: a branch that is not an ancestor (a given-up ticket and its `Last child thread:` branch), a worktree with uncommitted changes (the remove fails, so keep it), the branch and worktree of a `WAITING` child, and the master branch.
+   Never force a delete. Leave these alone: a branch that is not an ancestor (a given-up ticket and its `Last child thread:` branch), a worktree with uncommitted changes (the remove fails, so keep it), the branch and worktree of a `WAITING` child, a branch with an open pull request, and the master branch.
 
    **Then sweep older branches**, so leftovers from earlier runs and other chats go too. Run `git fetch --prune origin`. `<base>` is `origin/<default>`, where `<default>` is the default branch. In a repo with no `origin`, skip the fetch and the remote half, and `<base>` is the local default branch. List the finished `t3/`, `wayfinder/` and `worktree-agent-` branches:
 
    ```
    git for-each-ref --merged=<base> --format='%(refname:short) %(worktreepath)' 'refs/heads/t3' 'refs/heads/wayfinder' 'refs/heads/worktree-agent-*'
-   git for-each-ref --merged=<base> --format='%(refname:lstrip=3)' refs/remotes/origin/t3 refs/remotes/origin/wayfinder
+   git for-each-ref --merged=<base> --format='%(refname:lstrip=3)' refs/remotes/origin/t3 refs/remotes/origin/wayfinder 'refs/remotes/origin/worktree-agent-*'
    ```
 
    Keep every `wayfinder/*-master`, every branch checked out in a worktree (a running chat's branch is one) and every head or base branch of an open pull request, from `gh pr list --state open --limit 1000 --json headRefName,baseRefName`. If `origin` is on GitHub and that command fails, delete no remote branch. Delete the rest without asking:
 
-   - Local: `git branch --set-upstream-to=<base> <branch>`, then `git branch -d <branch>`. If `-d` refuses, keep the branch.
+   - Local: `git branch --set-upstream-to=<base> <branch>`, then `git branch -d <branch>`, each as its own command with nothing chained. If `-d` refuses, keep the branch.
    - Remote: a single `git push origin --delete <branches>` command, nothing chained to it.
 
    The sweep removes no worktrees.
