@@ -30,6 +30,20 @@ Design approval, a prototype's reaction and hands-on manual steps still wait for
 
 Everything else stays the same, including the routing in Loop step 2, the active-run check, the batch gate in [Batch merge](#batch-merge) step 5, and the Stop and ask, Shell guard and Jev model check rules.
 
+## Super-auto mode
+
+Super-auto mode is on when the user's message that starts this skill includes `super-auto`, alone or with a batch count: `/wayfinder-master <map> super-auto 3`. No number means one batch. The run finishes that many batches with no question to the user, then asks once. It is [Auto mode](#auto-mode) plus the changes below, and it follows the Super-auto rules in the `wayfinder-runner` skill: read ~/.claude/skills/wayfinder-runner/SKILL.md now, and apply them to this thread too.
+
+- **Start.** This is the one time to raise a problem, while the user is still there. Check that `orchestrator_capabilities` gives `runtimeMode` `full-access`; any other mode can stop on a permission box, so say so and ask before starting. The active-run question still applies.
+- **Children.** Write the [Child brief](#child-brief)'s first line as `/wayfinder-runner <ticket name> super-auto`.
+- **Subagents.** Add to every brief, the CI fixer's included: "If the shell guard holds a command, do not run it or work around it. Report it."
+- **Model check.** On `ASK_USER`, an error or a failed switch, keep the current model, say so in the final report and go on.
+- **Waiting tickets.** Only UI design approval, a UI prototype's reaction and a wizard to complete may reach the user during the run: post one line linking that thread, ask no question here, and carry on. Every other `WAITING` or `QUESTIONS` ticket stays claimed until the final report; do not answer a child's question for the user.
+- **Between batches.** Replace [Batch merge](#batch-merge) step 5: keep the work on the master branch, offer no review, and start the next batch from it. Count a batch when its merge, CI and cleanup are done.
+- **Last batch.** After the last counted batch, or when no ticket is `READY` and no child is still working, run step 5 once for the whole run, then write the final report. Every answer to it ends the run. That call is the only question: offer the final report's extras as text, not as a second one.
+- **Red CI.** If the batch's CI is still red after three fixes, start no more batches. Go to the last-batch step and lead with the failure.
+- **Handoff.** Every handoff note records that the run is in super-auto, the batch count asked for, the batches done, each finished batch's CI result and every skipped step. A replacement's launch message keeps `super-auto`. A context notice is answered by replacing yourself, with no question.
+
 ## Loop
 
 1. **Pick a batch.** Run the [Usage check](#usage-check) first. Then run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --run <run>` and read its `slots free:` line. It counts only this run's children. A child frees its slot when its turn ends, unless it ended on `REVIEWING`, or when it is cancelled. A child you cancelled yourself is free even if the script still counts it. The batch size is the number of free slots, at most 3. If no slot is free, tell the user which of this run's children hold them and end the turn. The **pace check** below runs on every pass, before that message, and the warning goes into it. It only warns and never changes the batch size or ends the turn. Call `get_usage` and read the `claude` `seven_day` window. The week's elapsed share is `1 - (resetsAt - now) / 7 days`. If `utilization` is more than 0.10 above that share, add one line to your next message: weekly used, week elapsed, and the reset time. Warn at most once per batch. If `get_usage` errors, skip the check. Run `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>` and take that many `READY` tickets. `GIVEN UP` tickets wait for the user to ask, then resume as [Escalation](#escalation) describes instead of steps 2 and 3.
@@ -179,7 +193,7 @@ Show the script's output as it is. Then add one line per child with the model it
 Write it in the `simply` style:
 
 1. One headline sentence.
-2. **Needs your attention**: stuck or waiting tickets, work on the master branch that is not on main, skipped approvals.
+2. **Needs your attention**: stuck or waiting tickets, work on the master branch that is not on main, skipped approvals, and in [Super-auto mode](#super-auto-mode) every step it skipped, with why and the command to run it.
 3. A table with one row per ticket: name, result, model and why, commit, links to the thread and decision report.
 4. Checks: each batch's CI result and merge answer, and the session-end upload.
 5. What is ready next.

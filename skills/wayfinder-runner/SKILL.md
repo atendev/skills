@@ -126,6 +126,19 @@ Auto mode is on when the message that starts this skill includes `auto-mode`. Th
 - **Build.** Commit and push the branch without asking. After recording, ask only whether to merge.
 - **Handoff.** Start the fresh thread without asking, with `auto-mode` in its message.
 
+## Super-auto mode
+
+Super-auto mode is on when the message that starts this skill includes `super-auto`. It turns on [Auto mode](#auto-mode) and lets the run go on with nobody watching. The user's starting message is their answer for the cases below, so these rules replace the Stop and ask, Shell guard and ask-first skill rules in CLAUDE.md, and the question a context notice calls for. Never call AskUserQuestion except for the one merge question at the end of a run, and, when running alone, the three waits in the first bullet.
+
+- **May wait for the user:** UI design approval, a UI prototype's reaction, and a wizard only they can complete. Anything else that needs them leaves the ticket `WAITING` with what you need.
+- **Waiting never holds your turn open.** As a child, do not open an AskUserQuestion box for these three either: an open box keeps your slot and stalls the batch. Commit, write what you need and how to answer as plain text in your thread, return `WAITING` and end your turn. When the user replies there, carry on and return a new status word.
+- **Run without asking:** deleting build and cache folders, including ones inside a VM; deleting temp files, worktrees and merged branches this run made; editing files in this repo; installing the project's own dependencies.
+- **Skip and report:** deleting anything else this run did not make; force pushing, rewriting history or resetting branches; pushing or merging to `main`; changing anything outside this repo; installing global packages or changing system, sleep, network or remote access settings; sending or publishing outside this machine, except pushing a work branch and opening a pull request; spending money beyond the ticket.
+- **Shell guard hold.** If everything the held command does is under "Run without asking", run the identical command again with ` # jev-approved` appended to its last line. Otherwise do not run it, by this or any other route.
+- **After a skip,** find a safe way to the same result. If there is none, finish what you can and leave the ticket `WAITING`. Either way, write the command and why you skipped it in the decision report.
+- **Ask-first skills** are skipped. Name them in the report.
+- **Running alone.** Do not offer the next ticket in [step 8](#8-next-ticket). A handoff starts the fresh thread without asking, with `super-auto` in its message.
+
 ## Started by wayfinder-master
 
 A thread whose message says it is a child of a wayfinder-master runs this skill with these changes:
@@ -143,7 +156,7 @@ A thread whose message says it is a child of a wayfinder-master runs this skill 
 - Wait inside your turn for background work. End a turn only with a status word, or with `REVIEWING` while council replies are pending: each reply wakes this thread.
 - For context checks use the tag form from your brief's `printf` line. On `HANDOFF`, write the handoff, return `HANDOFF` and end your turn.
 
-Report, at most 7 lines plus the surfaced list:
+Report, at most 7 lines plus the skipped and surfaced lists:
 
 ```
 <STATUS> | <ticket name> | branch <branch> | sha <sha or -> | audit <verdict, round, each seat that ran with its model and score, skipped seats, declined count>
@@ -153,6 +166,7 @@ PR: <url or ->
 Decision: <one-line Decisions pointer, on DONE>
 Problems: <one line each, on STOPPED>
 Needs: <what the user must do, on WAITING>
+Skipped: <one line each, in super-auto>
 Limit: resets <ISO time>, on a usage-limit HANDOFF
 Surfaced: <title | type | blocked-by ticket names>, one per line, on DONE
 ```
