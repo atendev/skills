@@ -139,14 +139,19 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
 
    Never force a delete. Leave these alone: a branch that is not an ancestor (a given-up ticket and its `Last child thread:` branch), a worktree with uncommitted changes (the remove fails, so keep it), the branch and worktree of a `WAITING` child, and the master branch.
 
-   **Then sweep older branches**, so leftovers from earlier runs and other chats go too. After `git fetch --prune origin`, list finished `t3/`, `wayfinder/` and `worktree-agent-` branches, local and remote, with `<default>` the default branch:
+   **Then sweep older branches**, so leftovers from earlier runs and other chats go too. Run `git fetch --prune origin`. `<base>` is `origin/<default>`, where `<default>` is the default branch. In a repo with no `origin`, skip the fetch and the remote half, and `<base>` is the local default branch. List the finished `t3/`, `wayfinder/` and `worktree-agent-` branches:
 
    ```
-   git for-each-ref --merged=origin/<default> --format='%(refname:short) %(worktreepath)' 'refs/heads/t3' 'refs/heads/wayfinder' 'refs/heads/worktree-agent-*'
-   git for-each-ref --merged=origin/<default> --format='%(refname:lstrip=3)' refs/remotes/origin/t3 refs/remotes/origin/wayfinder
+   git for-each-ref --merged=<base> --format='%(refname:short) %(worktreepath)' 'refs/heads/t3' 'refs/heads/wayfinder' 'refs/heads/worktree-agent-*'
+   git for-each-ref --merged=<base> --format='%(refname:lstrip=3)' refs/remotes/origin/t3 refs/remotes/origin/wayfinder
    ```
 
-   Keep every `wayfinder/*-master`, every branch checked out in a worktree (a running chat's branch is one) and every branch with an open pull request. Delete the rest without asking: local ones with `git branch --set-upstream-to=origin/<default> <branch>` and then `git branch -d <branch>`, remote ones with a single `git push origin --delete <branches>` command, nothing chained to it. The sweep removes no worktrees.
+   Keep every `wayfinder/*-master`, every branch checked out in a worktree (a running chat's branch is one) and every head or base branch of an open pull request, from `gh pr list --state open --limit 1000 --json headRefName,baseRefName`. If `origin` is on GitHub and that command fails, delete no remote branch. Delete the rest without asking:
+
+   - Local: `git branch --set-upstream-to=<base> <branch>`, then `git branch -d <branch>`. If `-d` refuses, keep the branch.
+   - Remote: a single `git push origin --delete <branches>` command, nothing chained to it.
+
+   The sweep removes no worktrees.
 
    Finish with `git worktree prune`. Count what you deleted and list what you kept from this batch with the reason. The thread records stay.
 5. Ask the user once with `AskUserQuestion`, and put a batch summary above it in the same message, written in the `simply` style (answer first, short sentences, everyday words): each ticket's decision report path, SHA, audit verdict and CI result, plus the cleanup counts and anything kept. The merge question's options are "Merge the batch to main", "Keep it on the master branch", "Merge to main and stop" and "Stop". When the batch's merged diff against `main` is over about 300 changed lines, or a file crosses 1000 lines, add a second question in the same call: "Run a thermo-nuclear review of this batch first?" with "Yes, once" and "No". When the batch touches logins, data deletion or concurrency, offer `blast-radius` the same way. On "Yes", start one sonnet subagent on that skill with the merged diff, run it once (never in a loop), put its findings in the summary, and then ask the merge question again. Fixing its findings is the user's choice, not an automatic step. On "Merge", merge the master branch to main and push without forcing. On "Keep", start the next batch from the master branch. On "Merge to main and stop", merge and push as for "Merge", then run [Session end](#session-end), including its upload, and write the final report. On "Stop", run [Session end](#session-end) and write the final report.
