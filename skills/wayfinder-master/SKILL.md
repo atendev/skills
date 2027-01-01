@@ -132,12 +132,12 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
 1. On the master branch, merge each `DONE` child branch with `--no-ff`, in blocking order where there is one. Resolve conflicts with the `resolving-merge-conflicts` skill.
 2. Add every child's Decisions line to `map.md`. Write the surfaced tickets yourself, as `.plan/README.md` says, with their `blocked_by` in the same pass. Turn any fog the answers made specific into tickets. Append the batch to the [Run log](#run-log). Make this one `plan:` commit.
 3. Run the type check and the tests on the merged master branch. Push it and, if the project has remote CI, run [CI](#ci) on it, with no upload input set. This is the batch's only CI run, so a failure can come from any ticket in it or from the merge. Fix it on the master branch with a sonnet subagent, giving it the failing logs and the batch's merged diff. If the failure can't be reproduced from the logs and needs runtime instrumentation, use the `diagnosing-bugs` skill for the fix instead. After three failed fixes, stop and report.
-4. **Clean up the batch.** Do this only when step 3 is green and the master branch is pushed. Take every branch this batch's tickets used, including the earlier branches of any [Handoff](#handoff). Clean up each one that `git merge-base --is-ancestor <branch> wayfinder/<slug>-master` accepts:
+4. **Clean up the batch.** Do this only when step 3 is green and the master branch is pushed. Take every branch this batch's tickets used, including the earlier branches of any [Handoff](#handoff). First list the open pull requests with `gh pr list --state open --limit 1000 --json headRefName,baseRefName`. If `origin` is on GitHub and that command fails, delete no remote branch. Clean up each one that `git merge-base --is-ancestor <branch> wayfinder/<slug>-master` accepts:
    1. Remove its worktree with `git worktree remove <path>`, with no `--force`. Find the path with `git worktree list --porcelain`.
    2. Delete the local branch with `git branch -d <branch>`.
    3. If it was pushed, delete the remote branch with `git push origin --delete <branch>`.
 
-   Never force a delete. Leave these alone: a branch that is not an ancestor (a given-up ticket and its `Last child thread:` branch), a worktree with uncommitted changes (the remove fails, so keep it), the branch and worktree of a `WAITING` child, a branch with an open pull request, and the master branch.
+   Never force a delete. Leave these alone: a branch that is not an ancestor (a given-up ticket and its `Last child thread:` branch), a worktree with uncommitted changes (the remove fails, so keep it), the branch and worktree of a `WAITING` child, a head or base branch of an open pull request, and the master branch.
 
    **Then sweep older branches**, so leftovers from earlier runs and other chats go too. Run `git fetch --prune origin`. `<base>` is `origin/<default>`, where `<default>` is the default branch. In a repo with no `origin`, skip the fetch and the remote half, and `<base>` is the local default branch. List the finished `t3/`, `wayfinder/` and `worktree-agent-` branches:
 
@@ -146,7 +146,7 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
    git for-each-ref --merged=<base> --format='%(refname:lstrip=3)' refs/remotes/origin/t3 refs/remotes/origin/wayfinder 'refs/remotes/origin/worktree-agent-*'
    ```
 
-   Keep every `wayfinder/*-master`, every branch checked out in a worktree (a running chat's branch is one) and every head or base branch of an open pull request, from `gh pr list --state open --limit 1000 --json headRefName,baseRefName`. If `origin` is on GitHub and that command fails, delete no remote branch. Delete the rest without asking:
+   Keep every `wayfinder/*-master`, every branch checked out in a worktree (a running chat's branch is one) and every head or base branch in that pull request list. Delete the rest without asking:
 
    - Local: `git branch --set-upstream-to=<base> <branch>`, then `git branch -d <branch>`, each as its own command with nothing chained. If `-d` refuses, keep the branch.
    - Remote: a single `git push origin --delete <branches>` command, nothing chained to it.
