@@ -142,11 +142,11 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
    **Then sweep older branches**, so leftovers from earlier runs and other chats go too. Run `git fetch --prune origin`. `<base>` is `origin/<default>`, where `<default>` is the default branch. In a repo with no `origin`, skip the fetch and the remote half, and `<base>` is the local default branch. List the finished `t3/`, `wayfinder/` and `worktree-agent-` branches:
 
    ```
-   git for-each-ref --merged=<base> --format='%(refname:short) %(worktreepath)' 'refs/heads/t3' 'refs/heads/wayfinder' 'refs/heads/worktree-agent-*'
+   git for-each-ref --merged=<base> --format='%(refname:short)' 'refs/heads/t3' 'refs/heads/wayfinder' 'refs/heads/worktree-agent-*'
    git for-each-ref --merged=<base> --format='%(refname:lstrip=3)' refs/remotes/origin/t3 refs/remotes/origin/wayfinder 'refs/remotes/origin/worktree-agent-*'
    ```
 
-   Keep these names, locally and on `origin` alike: every `wayfinder/*-master`, every name the local list shows with a worktree path (a running chat's branch is one) and every head or base branch in that pull request list. Delete the rest without asking:
+   Keep these names, locally and on `origin` alike: every `wayfinder/*-master`, every branch that `git worktree list --porcelain` names, merged or not (a running chat's branch is one) and every head or base branch in that pull request list. Delete the rest without asking:
 
    - Local: `git branch --set-upstream-to=<base> <branch>`, then `git branch -d <branch>`, each as its own command with nothing chained. If `-d` refuses, keep the branch.
    - Remote: a single `git push origin --delete <branches>` command, nothing chained to it.
