@@ -146,7 +146,7 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
    git for-each-ref --merged=<base> --format='%(refname:lstrip=3)' refs/remotes/origin/t3 refs/remotes/origin/wayfinder 'refs/remotes/origin/worktree-agent-*'
    ```
 
-   Keep every `wayfinder/*-master`, every branch checked out in a worktree (a running chat's branch is one) and every head or base branch in that pull request list. Delete the rest without asking:
+   Keep these names, locally and on `origin` alike: every `wayfinder/*-master`, every name the local list shows with a worktree path (a running chat's branch is one) and every head or base branch in that pull request list. Delete the rest without asking:
 
    - Local: `git branch --set-upstream-to=<base> <branch>`, then `git branch -d <branch>`, each as its own command with nothing chained. If `-d` refuses, keep the branch.
    - Remote: a single `git push origin --delete <branches>` command, nothing chained to it.
