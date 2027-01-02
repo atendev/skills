@@ -148,7 +148,7 @@ A thread whose message says it is a child of a wayfinder-master runs this skill 
 - The ticket is already claimed. Stay on your worktree's branch and commit there, notes included; "default branch" in the steps above means this branch. Prototype code still goes on its own branch, pushed.
 - Once, first: `touch "$(git rev-parse --git-dir)/wayfinder-no-publish"`.
 - Leave `map.md` alone. Write the resolution in the ticket file and return the Decisions line and surfaced tickets in your report.
-- Interview the user in your own thread. If you cannot reach them, return `QUESTIONS` with the questions, options and recommendation, and end your turn.
+- Interview the user with AskUserQuestion in your own thread. The master passes each question to the user in its thread, where they see none of your messages, so put everything needed to answer into the question itself: the facts, the options, your recommendation and the full path of any file to look at. If you cannot reach them, return `QUESTIONS` with the questions, options and recommendation, and end your turn.
 - No commit or merge question, in auto mode too: commit every time. Your branch never merges.
 - No CI. Push without forcing. If the repo works through PRs, open one against `wayfinder/<slug>-master` and link it.
 - Record the resolution, commit, push, and return `DONE`.
