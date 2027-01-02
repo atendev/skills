@@ -54,7 +54,7 @@ Every type but build records its ticket, notes and design records straight on th
 
 1. **Check your own work.** For a build: tests, type check and linter. For every type: walk the `## Done when` list. Say what you couldn't check.
 2. **Deslop** (build only): run the `deslop` skill on the diff, with the branch this one was cut from as its base.
-3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). In Codex, add `claude-optional` when the message that started this run has `gpt` as a word of its own or `--plan gpt`. Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup.
+3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). In Codex, add `claude-optional` in a [`gpt` run](#gpt-runs). Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup.
 4. Follow its verdict. Only bugs and missed requirements start another round; fix nitpicks once.
 
 Each attempt has five rounds, counted across handoffs, and nothing said later extends it. At the cap, stop and report the open problems. A new attempt, through the master's Escalation or the user's reply to that report, gets five more.
@@ -186,6 +186,10 @@ Unbounded research subagents once took over half a run's cost. Put these in ever
 - Stop at `HANDOFF` or 60 tool calls, and return five lines naming the open gaps.
 - Keep command output small: search, and read files by range.
 - Write findings to the assets file as you go.
+
+## `gpt` runs
+
+A run is a `gpt` run when the latest message that started, resumed or moved it and states a plan has `gpt` as a word of its own or `--plan gpt`. A later `--plan claude` or `no forced plan` ends it. In a `gpt` run, add `gpt` to every message you launch a thread with and to every resume you schedule.
 
 ## Gates from other skills
 
