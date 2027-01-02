@@ -5,14 +5,14 @@ Usage: ~/.bun/bin/bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I usa
 
 Prints one line: `OK`, `WRAPUP` or `STOP` with the reading and the reset time, or
 `UNKNOWN`. The limits match jev-toolbox's usage-hook: the 5-hour window wraps up
-at 93% and stops at 97%, and the weekly window counts from 97%. A Codex plan can have
+at 95% and stops at 97%, and the weekly window counts from 97%. A Codex plan can have
 only the weekly window.
 """
 import argparse
 import json
 import sys
 
-WRAPUP_AT = 0.93
+WRAPUP_AT = 0.95
 STOP_AT = 0.97
 NAMES = {"five_hour": "5-hour", "seven_day": "weekly", "weekly": "weekly"}
 FLOORS = {"five_hour": WRAPUP_AT, "seven_day": STOP_AT, "weekly": STOP_AT}

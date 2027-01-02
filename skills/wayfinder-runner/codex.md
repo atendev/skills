@@ -28,7 +28,7 @@ No notice warns you about Codex usage. Check it with every context check, before
 
 On `STOP` or `WRAPUP`, follow the skill's Usage limit section, with `codex` in the `Limit:` line.
 
-A Claude limit does not stop you until the council: its own check reads Claude usage, because its `claude` seat runs there. Finish everything else first. When the council then returns `COUNCIL LIMIT`, the line is `Limit: claude resets <ISO time> | audit left`.
+A Claude limit does not stop you until the council: its own check reads Claude usage, because its `claude` seat runs there. Finish everything else first. In a `gpt` run the council passes on `gemini` and `gpt` while Claude is out, so keep going. When it returns `COUNCIL LIMIT`, the line is `Limit: claude resets <ISO time> | audit left`.
 
 ## Running wayfinder-master
 

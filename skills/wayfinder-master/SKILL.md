@@ -59,7 +59,7 @@ It weighs the work against the usage left on the Claude and GPT plans, and print
 Pick again each time a child starts, restarts or changes plan, because usage moves. A plan the line calls `out` is at its [usage limit](#usage-limit).
 
 - **Escalated ticket.** Once a ticket has returned `STOPPED`, every later pick for it uses `hard`, or `design` for a design ticket, in place of its file path.
-- **Forced plan.** When the user's message that starts this run has `gpt` or `claude` as a word of its own, add `--plan gpt` or `--plan claude` to every pick. Keep the word in every handoff note, replacement message and message to yourself. A forced plan at its limit waits for its reset. Design stays on Claude.
+- **Forced plan.** When the user's message that starts this run has `gpt` or `claude` as a word of its own, add `--plan gpt` or `--plan claude` to every pick. Keep the word in every handoff note, replacement message and message to yourself. A forced plan at its limit waits for its reset. Design stays on Claude, except that `--plan gpt` moves it to GPT while Claude is out.
 - **Model named by the user.** When that message puts a kind of ticket on a model, as in `build tickets on gpt-6.2-sol`, use that model for it, at high effort on GPT and medium on Claude, while its plan is not `out`. A build ticket is a `task` whose result is code.
 - **`low`.** When a line calls a plan `low`, add its usage figures to your next message, once per batch.
 - **`Claude usage unknown`.** Run at most one Claude child at a time, and tell the user the check failed.
@@ -114,7 +114,7 @@ In [Auto mode](#auto-mode), link the child's thread instead of asking here, and 
 
 ## Usage limit
 
-A plan is at its limit when a pick calls it `out`, or when a usage-hook notice or denial reaches this thread, for Claude. These steps replace the notice's own. Never ask the user whether to wait. At a 93% notice, finish the step in hand first. At 97%, finish only the edit in hand.
+A plan is at its limit when a pick calls it `out`, or when a usage-hook notice or denial reaches this thread, for Claude. These steps replace the notice's own. Never ask the user whether to wait. At a 95% notice, finish the step in hand first. At 97%, finish only the edit in hand.
 
 ### This thread's plan
 
@@ -122,7 +122,7 @@ Run the `master` [pick](#model-picks). On a `PICK` on the other plan, [switch th
 
 ### A child's plan
 
-Work that only needs its audit waits for Claude, because nothing merges without the council's `claude` seat. Everything else goes on wherever there is room.
+Work that only needs its audit waits for Claude, because nothing merges without the council's `claude` seat. A `gpt` run is the exception: its council passes on `gemini` and `gpt` while Claude is out, so a child returns `Limit: claude` only when one of those seats is missing too. Everything else goes on wherever there is room.
 
 - `Limit: claude`, with `audit left`: **park** the ticket until a pick no longer calls Claude `out`.
 - Any other limit: [pick](#model-picks) for the ticket again. On `WAIT`, park it. On a `PICK`, send the child on.
@@ -211,7 +211,7 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
 
 ### Fix audit
 
-A CI fix lands after the ticket councils, and nothing merges to main without Claude's approval. Run `council-audit` with `single-mode` on the fix commits, giving the failing logs as the request. Have the fixer fix any blocking problem, then run the type check, the tests and CI again.
+A CI fix lands after the ticket councils, and nothing merges to main without Claude's approval. Run `council-audit` with `single-mode` (plus `claude-optional` for a Codex master in a `gpt` run) on the fix commits, giving the failing logs as the request. Have the fixer fix any blocking problem, then run the type check, the tests and CI again.
 
 - `APPROVE`: go on, and put the verdict in the batch summary.
 - `STOPPED`: counts as a failed fix.
@@ -277,7 +277,7 @@ Show the script's output as it is. Then add one line per child with the model it
 Write it in the `simply` style:
 
 1. One headline sentence.
-2. **Needs your attention**: stuck, waiting or parked tickets, work on the master branch that is not on main, skipped approvals, and in [Super-auto mode](#super-auto-mode) every step it skipped, with why and the command to run it.
+2. **Needs your attention**: tickets and fixes that passed without a Claude review, stuck, waiting or parked tickets, work on the master branch that is not on main, skipped approvals, and in [Super-auto mode](#super-auto-mode) every step it skipped, with why and the command to run it.
 3. A table with one row per ticket: name, result, model and why, commit, links to the thread and decision report.
 4. Checks: each batch's CI result and merge answer, and the session-end upload.
 5. What is ready next.

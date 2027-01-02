@@ -23,6 +23,7 @@ By default, call `get_usage` (jev-toolbox MCP server; in Codex run `~/.bun/bin/b
 
 - `full-mode`: seat all three without the quota check.
 - `single-mode [model]`: seat only `claude`, on `model` if one is given. Skip `gemini` and `gpt`.
+- `claude-optional`: for a Codex caller in a run the user started with `gpt`. It lets the [other two seats decide](#without-claude) when Claude is out.
 
 ## Seats
 
@@ -52,9 +53,13 @@ Before each round, run:
 ~/.bun/bin/bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py
 ```
 
-On `OK` or `UNKNOWN`, go on. A `USAGE NOTICE` or `WRAPUP` (93%) means dispatch nothing new, retries included, but let running seats reply and finish triage. A `USAGE LIMIT NEAR` notice, a spawn denied by usage-hook or `STOP` (97%) means also stop every running delegate seat with `task_cancel`.
+On `OK` or `UNKNOWN`, go on. A `USAGE NOTICE` or `WRAPUP` (95%) means dispatch nothing new, retries included, but let running seats reply and finish triage. A `USAGE LIMIT NEAR` notice, a spawn denied by usage-hook or `STOP` (97%) means also stop every running delegate seat with `task_cancel`.
 
 If the gate opens on the replies in hand, return `APPROVE`. Otherwise return `COUNCIL LIMIT` with the open problems and follow the caller's usage-limit steps. With no caller, follow the notice's own, or with no notice, schedule your own resume with `schedule_task` once at the reset plus 2 minutes, bound to this thread. A limit is not a seat failure, and a round whose replies you cancelled is not used.
+
+### Without Claude
+
+This applies only with `claude-optional`. When the check says `WRAPUP` or `STOP` before a round, or the `claude` seat's call reports a usage limit, skip that seat and go on with `gemini` and `gpt`, in `single-mode` too. The skipped seat is not a failure, and its blocking problems already raised stay open until both other seats have re-checked them. Both other seats must reply: if either is missing, return `COUNCIL LIMIT`. Name the skip as `Skipped: claude, usage limit`. These rules replace the Claude limit steps above and the `claude` rule in [Seat failures](#seat-failures). A Codex limit still applies as the caller says.
 
 ## Brief
 
@@ -134,4 +139,4 @@ A seat fails when its call errors, its reply is in the wrong format, or it says 
 
 A `gemini` or `gpt` seat that fails twice is skipped: continue without asking and name it under `Skipped`. Blocking problems it already raised stay open. Where one needs its re-check, ask the user whether your fix or rebuttal settles it. On no, fix it, go on from step 3 with a new round to the remaining seats, and ask again after their replies. If you cannot ask, return `STOPPED`.
 
-The `claude` seat must succeed. If it fails twice, return `STOPPED` with `claude <model> failed` on the first line and `claude seat failed: <reason>` under `Open`.
+The `claude` seat must succeed, except [without Claude](#without-claude). If it fails twice, return `STOPPED` with `claude <model> failed` on the first line and `claude seat failed: <reason>` under `Open`.

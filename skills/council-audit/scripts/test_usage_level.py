@@ -28,11 +28,11 @@ def codex(*windows):
 
 
 class UsageLevel(unittest.TestCase):
-    def test_below_93(self):
-        self.assertEqual(reading(0.92, 0.5), "OK 5-hour 92%")
+    def test_below_95(self):
+        self.assertEqual(reading(0.94, 0.5), "OK 5-hour 94%")
 
-    def test_at_93(self):
-        self.assertEqual(reading(0.93, 0.5), f"WRAPUP 5-hour 93% resets {FIVE_RESET}")
+    def test_at_95(self):
+        self.assertEqual(reading(0.95, 0.5), f"WRAPUP 5-hour 95% resets {FIVE_RESET}")
 
     def test_at_97(self):
         self.assertEqual(reading(0.97, 0.5), f"STOP 5-hour 97% resets {FIVE_RESET}")
@@ -42,7 +42,7 @@ class UsageLevel(unittest.TestCase):
         self.assertEqual(reading(0.2, 0.97), f"STOP weekly 97% resets {WEEK_RESET}")
 
     def test_waits_for_the_later_reset(self):
-        self.assertEqual(reading(0.94, 0.98), f"STOP 5-hour 94%, weekly 98% resets {WEEK_RESET}")
+        self.assertEqual(reading(0.96, 0.98), f"STOP 5-hour 96%, weekly 98% resets {WEEK_RESET}")
 
     def test_codex_weekly_window(self):
         self.assertEqual(codex(("weekly", 0.5)), "OK weekly 50%")
@@ -50,7 +50,7 @@ class UsageLevel(unittest.TestCase):
         self.assertEqual(codex(("weekly", 0.97)), f"STOP weekly 97% resets {WEEK_RESET}")
 
     def test_codex_plan_with_a_5_hour_window(self):
-        self.assertEqual(codex(("five_hour", 0.94), ("weekly", 0.5)), f"WRAPUP 5-hour 94% resets {WEEK_RESET}")
+        self.assertEqual(codex(("five_hour", 0.96), ("weekly", 0.5)), f"WRAPUP 5-hour 96% resets {WEEK_RESET}")
 
     def test_codex_5_hour_limit_without_a_weekly_reading(self):
         self.assertEqual(codex(("five_hour", 0.98)), f"STOP 5-hour 98% resets {WEEK_RESET}")

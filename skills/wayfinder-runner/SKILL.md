@@ -47,14 +47,14 @@ Every type but build records its ticket, notes and design records straight on th
 - **Grilling**: run the `grilling` and `domain-modeling` skills on the ticket's question and interview the user.
 - **Research**: start one subagent that calls the `research` skill, within [Research subagent limits](#research-subagent-limits). It writes findings to the map's `assets/` and returns five lines at most.
 - **Prototype**: call the `prototype` skill. Commit its code as `wip:` on its own branch `wayfinder/<slug>-<NNN>`, switch back, and record the answer there with a link to that branch. The code is never merged.
-- **Design**: mockup only, following the design system and recorded there.
+- **Design**: mockup only, following the design system and recorded there. Load the `ui` skill first (read ~/.claude/skills/ui/SKILL.md if it does not load). For a new screen or a redesign, use its `impeccable` guide without asking.
 - **Build**: use the `tdd` skill where it fits. Run type check and tests as you go.
 
 ## 3. Audit
 
 1. **Check your own work.** For a build: tests, type check and linter. For every type: walk the `## Done when` list. Say what you couldn't check.
 2. **Deslop** (build only): run the `deslop` skill on the diff, with the branch this one was cut from as its base.
-3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup.
+3. **Council**: run the `council-audit` skill (read ~/.claude/skills/council-audit/SKILL.md if it does not load). In Codex, add `claude-optional` when the message that started this run has `gpt` as a word of its own or `--plan gpt`. Give it the question together with the `## Done when` list, the map's Notes and Decisions so far, and the work: the diff, or for a ticket without code the answer, findings or mockup.
 4. Follow its verdict. Only bugs and missed requirements start another round; fix nitpicks once.
 
 Each attempt has five rounds, counted across handoffs, and nothing said later extends it. At the cap, stop and report the open problems. A new attempt, through the master's Escalation or the user's reply to that report, gets five more.
@@ -112,7 +112,7 @@ The ticket stays claimed. If `ready.py` shows the claim on a branch, check it ou
 
 ## Usage limit
 
-Claude usage is near its limit when a `USAGE NOTICE` (93%) or `USAGE LIMIT NEAR` (97%) arrives, usage-hook denies a spawn, or the council returns `COUNCIL LIMIT`. At 93%, finish the current step. At 97%, finish only the edit in hand. Either way, start no new step, spawn nothing and do not ask the user what to do.
+Claude usage is near its limit when a `USAGE NOTICE` (95%) or `USAGE LIMIT NEAR` (97%) arrives, usage-hook denies a spawn, or the council returns `COUNCIL LIMIT`. At 95%, finish the current step. At 97%, finish only the edit in hand. Either way, start no new step, spawn nothing and do not ask the user what to do.
 
 Running alone, write `## Handoff` as in [Context limit](#context-limit), with a `Limit reset: <ISO time>` line, but leave everything uncommitted in this checkout. Then follow the notice: run the `handoff` skill, schedule the resume it describes, and end your turn. Without a notice, schedule that resume yourself: `schedule_task` once at the reset plus 2 minutes, bound to this thread.
 
