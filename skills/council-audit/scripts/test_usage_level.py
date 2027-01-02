@@ -52,6 +52,9 @@ class UsageLevel(unittest.TestCase):
     def test_codex_plan_with_a_5_hour_window(self):
         self.assertEqual(codex(("five_hour", 0.94), ("weekly", 0.5)), f"WRAPUP 5-hour 94% resets {WEEK_RESET}")
 
+    def test_codex_5_hour_limit_without_a_weekly_reading(self):
+        self.assertEqual(codex(("five_hour", 0.98)), f"STOP 5-hour 98% resets {WEEK_RESET}")
+
     def test_codex_without_windows(self):
         self.assertEqual(codex(), "UNKNOWN")
 

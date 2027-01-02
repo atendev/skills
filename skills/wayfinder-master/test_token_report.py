@@ -1,4 +1,5 @@
 """Run: python3 test_token_report.py"""
+import itertools
 import json
 import subprocess
 import sys
@@ -26,15 +27,16 @@ class TokenReport(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("".join(json.dumps(r) + "\n" for r in rows))
 
-    def codex(self, chat, who=None, parent=None, model="gpt-6.2-sol", at="01:00", usage=((1_000_000, 900_000, 100_000),)):
+    def codex(self, chat, who=None, parent=None, model="gpt-6.2-sol", at="01:00", usage=((1_000_000, 900_000, 100_000),), totals=None):
         rows = [{"type": "session_meta", "payload": {"id": f"{chat:036d}", "session_id": f"{parent or chat:036d}"}},
                 {"type": "turn_context", "payload": {"model": model}}]
         if who:
             rows.append({"type": "response_item", "payload": {
                 "type": "custom_tool_call", "input": f"text(await tools.exec_command({{cmd:{json.dumps(tag(who))}}}))"}})
         rows += [{"timestamp": f"2027-01-02T{at}:00.000Z", "type": "event_msg", "payload": {"type": "token_count", "info": {
+            "total_token_usage": {"total_tokens": total},
             "last_token_usage": {"input_tokens": i, "cached_input_tokens": c, "cache_write_input_tokens": 0, "output_tokens": o}}}}
-            for i, c, o in usage]
+            for total, (i, c, o) in zip(totals or itertools.count(1), usage)]
         self.write(f".codex/sessions/2027/01/02/rollout-2027-01-02T08-54-53-{chat:036d}.jsonl", rows)
 
     def claude(self, session, who, at="01:00", model="claude-sonnet-5-6"):
@@ -56,6 +58,11 @@ class TokenReport(unittest.TestCase):
         out = self.report("master", "012")
         self.assertIn("| 012 | gpt-6.2-sol | 100,000 | 0 | 900,000 | 100,000 | 1.29 |", out)
         self.assertIn("Total cost: $4.29", out)
+
+    def test_a_repeated_usage_event_counts_once(self):
+        call = (1_000_000, 900_000, 100_000)
+        self.codex(1, "012", usage=(call, call, call), totals=(1, 1, 2))
+        self.assertIn("| 012 | gpt-6.2-sol | 200,000 | 0 | 1,800,000 | 200,000 | 2.58 |", self.report("012"))
 
     def test_a_gpt_master_can_be_the_baseline(self):
         self.codex(1, "master")

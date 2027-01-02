@@ -102,13 +102,17 @@ def read_codex_usage(paths, since):
     totals = defaultdict(lambda: dict.fromkeys(FIELDS, 0))
     calls, first, last_ctx = 0, None, 0
     for path in reversed(paths):
-        model = None
+        model = total = None
         for row in codex_chats.rows(path):
             payload = row.get("payload") or {}
             if row.get("type") == "turn_context":
                 model = payload["model"]
             if payload.get("type") != "token_count" or not payload["info"] or parse_ts(row["timestamp"]) < since:
                 continue
+            # Codex can write the same call's count twice, and then its running total does not move.
+            if payload["info"]["total_token_usage"] == total:
+                continue
+            total = payload["info"]["total_token_usage"]
             u = payload["info"]["last_token_usage"]
             t = totals[model]
             t["input"] += u["input_tokens"] - u["cached_input_tokens"] - u["cache_write_input_tokens"]

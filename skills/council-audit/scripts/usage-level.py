@@ -22,9 +22,9 @@ MAIN = {"claude": "five_hour", "codex": "weekly"}
 def level(view, provider):
     reading = view["providers"][provider]
     used = {w["id"]: w for w in reading["windows"] if w["id"] in NAMES and w["utilization"] is not None}
-    if reading["status"] != "ok" or MAIN[provider] not in used:
-        return "UNKNOWN"
     tripped = [w for i, w in used.items() if w["utilization"] >= FLOORS[i]]
+    if reading["status"] != "ok" or (MAIN[provider] not in used and not tripped):
+        return "UNKNOWN"
     shown = tripped or [used[MAIN[provider]]]
     text = ", ".join(f"{NAMES[w['id']]} {w['utilization'] * 100:.0f}%" for w in shown)
     if not tripped:

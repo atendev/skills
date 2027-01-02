@@ -9,7 +9,7 @@ This thread is a **dispatcher**. It sends tickets to children, runs CI once per 
 ## Standing rules
 
 - **In Codex**, read ~/.claude/skills/wayfinder-runner/codex.md first. It gives the Codex tool for each Claude Code tool named here.
-- **Pick this thread's own model** before anything else, with the `master` [model pick](#model-picks). It replaces the Jev model check. If it names another model than this thread's, [switch this thread](#switching-this-thread). On `WAIT`, go to [Nothing can run](#nothing-can-run).
+- **Pick this thread's own model** before anything else, with the `master` [model pick](#model-picks). It replaces the Jev model check. If it names another model than this thread's, [switch this thread](#switching-this-thread). On `WAIT` before the run has started there is nothing to save: do steps 2 and 3 of [Nothing can run](#nothing-can-run), with this thread's own start message as the prompt, followed by "If the skill does not load, read ~/.claude/skills/wayfinder-master/SKILL.md and follow it."
 - The map lives in `.plan/`. Without it, tell the user to run `/wayfinder` and stop. Run `sh ~/.claude/skills/wayfinder/plan-init.sh` once on the master branch, commit what it changed, then read `.plan/README.md` once.
 - Read `.plan/maps/<slug>/map.md` once at the start, and again after each batch merges. Read a ticket body only right before you route it.
 - Refer to every ticket by its name.
@@ -58,6 +58,7 @@ It weighs the work against the usage left on the Claude and GPT plans, and print
 
 Pick again each time a child starts, restarts or changes plan, because usage moves. A plan the line calls `out` is at its [usage limit](#usage-limit).
 
+- **Escalated ticket.** Once a ticket has returned `STOPPED`, every later pick for it uses `hard`, or `design` for a design ticket, in place of its file path.
 - **Forced plan.** When the user's message that starts this run has `gpt` or `claude` as a word of its own, add `--plan gpt` or `--plan claude` to every pick. Keep the word in every handoff note, replacement message and message to yourself. A forced plan at its limit waits for its reset. Design stays on Claude.
 - **Model named by the user.** When that message puts a kind of ticket on a model, as in `build tickets on gpt-6.2-sol`, use that model for it, at high effort on GPT and medium on Claude, while its plan is not `out`. A build ticket is a `task` whose result is code.
 - **`low`.** When a line calls a plan `low`, add its usage figures to your next message, once per batch.
@@ -79,9 +80,9 @@ Children's reports keep coming to this thread. The move starts a new transcript,
 
 ## Loop
 
-1. **Pick a batch.** Run the `master` [pick](#model-picks). If it calls this thread's own plan `out`, go to [Usage limit](#usage-limit) first. Then run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --run <run>` and read its `slots free:` line. It counts only this run's children. A child frees its slot when its turn ends, unless it ended on `REVIEWING`, or when it is cancelled. A child you cancelled yourself is free even if the script still counts it. The batch size is the number of free slots, at most 3. If no slot is free, tell the user which of this run's children hold them and end the turn. Fill the slots with [parked](#a-childs-plan) tickets that can go on, then with `READY` tickets from `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`. `GIVEN UP` tickets wait for the user to ask, then resume as [Escalation](#escalation) describes instead of steps 2 and 3.
-2. **Pick each child's model** with the ticket's file path. On `WAIT`, leave the ticket unclaimed and try the next `READY` one. If no ticket gets a pick and no child is working, go to [Nothing can run](#nothing-can-run). Keep each ticket's target and its `<why>` for the final report. Keep Fable for [Escalation](#escalation) resumes.
-3. **Claim and spawn.** Claim every ticket in the batch on the master branch in one commit. Then call `delegate_task` once per ticket with `isolation: "worktree"`, `mode: "async"`, `role` set to `implementation`, `research` or `design` (grilling), the `target` from step 2, a title of the ticket's name, and the brief from [Child brief](#child-brief). Keep each ticket's `taskId` and `childThreadId`.
+1. **Pick a batch.** Run the `master` [pick](#model-picks). If it calls this thread's own plan `out`, go to [Usage limit](#usage-limit) first. Then run `python3 -I ~/.claude/skills/wayfinder-master/active-runs.py --run <run>` and read its `slots free:` line. It counts only this run's children. A child frees its slot when its turn ends, unless it ended on `REVIEWING`, or when it is cancelled. A child you cancelled yourself is free even if the script still counts it. The batch size is the number of free slots, at most 3. If no slot is free, tell the user which of this run's children hold them and end the turn. Fill the slots with [parked](#parked-tickets) tickets that can go on, then with `READY` tickets from `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`. `GIVEN UP` tickets wait for the user to ask, then resume as [Escalation](#escalation) describes instead of steps 2 and 3.
+2. **Pick each child's model** with the ticket's file path. On `WAIT`, leave the ticket unclaimed and try the next `READY` one. If the batch ends up empty, no child is working and a ticket still waits for a plan, parked ones included, go to [Nothing can run](#nothing-can-run). Keep each ticket's target and its `<why>` for the final report. Keep Fable for [Escalation](#escalation) resumes.
+3. **Claim and spawn.** Send each parked ticket in the batch on as [Parked tickets](#parked-tickets) says: it is already claimed and has a thread, so the rest of this step is not for it. Claim every other ticket in the batch on the master branch in one commit. Then call `delegate_task` once for each of those with `isolation: "worktree"`, `mode: "async"`, `role` set to `implementation`, `research` or `design` (grilling), the `target` from step 2, a title of the ticket's name, and the brief from [Child brief](#child-brief). Keep each ticket's `taskId` and `childThreadId`.
 4. **Point the user at children that need them**: grilling (not in [Auto mode](#auto-mode)), prototype, design and hands-on tasks. Each talks to the user in its own thread. Tell the user once which thread to open, with its link. Then end the turn and wait for reports.
 5. **Answer each report** as it arrives. Each one starts with a status word:
    - `DONE`: mark the ticket done and wait for the rest of the batch.
@@ -107,15 +108,23 @@ Run the `master` [pick](#model-picks). On a `PICK` on the other plan, [switch th
 Work that only needs its audit waits for Claude, because nothing merges without the council's `claude` seat. Everything else goes on wherever there is room.
 
 - `Limit: claude`, with `audit left`: **park** the ticket until a pick no longer calls Claude `out`.
-- Any other limit: [pick](#model-picks) for the ticket again. On a `PICK` on the other plan, [move the child](#moving-a-child-to-the-other-plan). On a `PICK` on its own plan, the limit has passed, so send the child on. On `WAIT`, park the ticket.
+- Any other limit: [pick](#model-picks) for the ticket again. On `WAIT`, park it. On a `PICK`, send the child on.
 
-A parked ticket stays claimed with its thread, holds no slot and does not hold up the batch merge. To send a child on, message its thread: "The usage limit has reset. Continue your ticket from its `## Handoff` section and return a status word." If its pick is now on the other plan, move the child instead. None of this counts as an attempt or toward the four handoffs.
+To send a child on when its pick is on its own plan, message its thread: "The usage limit has reset. Continue your ticket from its `## Handoff` section, or from your branch's diff if it has none, and return a status word." When the pick is on the other plan, [move the child](#moving-a-child-to-the-other-plan) instead. Neither counts as an attempt or toward the four handoffs.
+
+### Parked tickets
+
+A parked ticket stays claimed with its thread, holds no slot and does not hold up the batch merge. Note why you parked it, because that decides what happens when it can go on:
+
+- **A usage limit:** send the child on, as above.
+- **An [Escalation](#escalation) resume that got `WAIT`:** run that step now, with the open problems. It counts as the second attempt.
+- **A [Handoff](#handoff) that got `WAIT`:** run that step now, which starts the fresh thread.
 
 ### Nothing can run
 
-When no pick has room and no child is working:
+When no child is working and nothing can start until a plan has room, even if the only tickets left are parked:
 
-1. Commit the map edits on the master branch. Run the `handoff` skill, adding to the note each parked ticket with its `childThreadId`, branch, SHA and what is left.
+1. Commit the map edits on the master branch. Run the `handoff` skill, adding to the note each parked ticket with its `childThreadId`, branch, SHA, why it is parked, whether it has been escalated and its open problems.
 2. Call `schedule_task` once for the earliest reset a `WAIT` or `Limit:` line named: `schedule` `{"type":"once","runAt":"<reset + 2 minutes>"}`, `bindToCurrentThread: true`, prompt "The usage limit has reset. Continue this wayfinder-master run: run `session-pickup` from .handoff/wfm-<slug>.md, then Loop step 1." If the time is unknown or the call fails, tell the user to resume this thread after the reset.
 3. Tell the user in one line when the run resumes, and end your turn.
 
@@ -158,7 +167,7 @@ To run CI on a branch: if the workflow starts on push, find the run with `gh run
 
 1. On the master branch, merge each `DONE` child branch with `--no-ff`, in blocking order where there is one. Resolve conflicts with the `resolving-merge-conflicts` skill.
 2. Add every child's Decisions line to `map.md`. Write the surfaced tickets yourself, as `.plan/README.md` says, with their `blocked_by` in the same pass. Turn any fog the answers made specific into tickets. Append the batch to the [Run log](#run-log). Make this one `plan:` commit.
-3. Run the type check and the tests on the merged master branch. Push it and, if the project has remote CI, run [CI](#ci) on it, with no upload input set. This is the batch's only CI run, so a failure can come from any ticket in it or from the merge. Fix it on the master branch with a `delegate_task` child in `isolation: "shared"`, on the `routine` [pick](#model-picks), giving it the failing logs and the batch's merged diff. If the failure can't be reproduced from the logs and needs runtime instrumentation, use the `diagnosing-bugs` skill for the fix instead. After three failed fixes, stop and report.
+3. Run the type check and the tests on the merged master branch. Push it and, if the project has remote CI, run [CI](#ci) on it, with no upload input set. This is the batch's only CI run, so a failure can come from any ticket in it or from the merge. Fix it on the master branch with a `delegate_task` child in `isolation: "shared"`, on the `routine` [pick](#model-picks), giving it the failing logs and the batch's merged diff. No council reviews that fix, so name its commit as unreviewed in the batch summary. If the failure can't be reproduced from the logs and needs runtime instrumentation, use the `diagnosing-bugs` skill for the fix instead. After three failed fixes, stop and report.
 4. **Clean up the batch.** Do this only when step 3 is green and the master branch is pushed. Take every branch this batch's tickets used, including the earlier branches of any [Handoff](#handoff). First list the open pull requests with `gh pr list --state open --limit 1000 --json headRefName,baseRefName`. If `origin` is on GitHub and that command fails, delete no remote branch. Clean up each one that `git merge-base --is-ancestor <branch> wayfinder/<slug>-master` accepts:
    1. Remove its worktree with `git worktree remove <path>`, with no `--force`. Find the path with `git worktree list --porcelain`.
    2. Delete the local branch with `git branch -d <branch>`.
@@ -191,7 +200,7 @@ When the frontier is empty or the user ends the run, and the master branch holds
 
 A stopped ticket keeps its thread. The thread's worktree, branch and history hold everything the child learned. A fresh child has to pay to learn it again. Restarted children have cost a third of a run's spend.
 
-1. **First `STOPPED`: resume.** Move the thread up one step with `t3_thread_configure` (`threadId` set to the child's `childThreadId`), to the `hard` [pick](#model-picks), or `design` for a design ticket. If that is the model it already runs on, keep it and raise the effort to xhigh. If it is on the other plan, [move the child](#moving-a-child-to-the-other-plan). On `WAIT`, park the ticket. Use `claude-fable-5-2` only when the user asks for it. Then send it the open problems with `t3_thread_send`. The resume is the ticket's second attempt and gets five audit rounds of its own.
+1. **First `STOPPED`: resume.** Move the thread up one step with `t3_thread_configure` (`threadId` set to the child's `childThreadId`), to the `hard` [pick](#model-picks), or `design` for a design ticket. If that is the model it already runs on, keep it and raise the effort to xhigh. If it is on the other plan, [move the child](#moving-a-child-to-the-other-plan). On `WAIT`, [park](#parked-tickets) the ticket. Use `claude-fable-5-2` only when the user asks for it. Then send it the open problems with `t3_thread_send`. The resume is the ticket's second attempt and gets five audit rounds of its own.
 2. **Second `STOPPED`: give it up.** Tell the child to commit its work as a draft. On the master branch, unclaim the ticket and add `Last child thread: <childThreadId> | branch <branch>` as the ticket file's last line, in one commit. List the ticket in the batch summary.
 3. **Picking it up later.** A later batch takes a ticket with that line only when the user asks. Claim it, then send that thread this message with `t3_thread_send`: "Merge `wayfinder/<slug>-master` into your branch, then continue with these open problems: <problems>." That resume is one attempt with five rounds. If it stops, give the ticket up again as in step 2. If the old thread cannot be found, start a new child from the saved branch.
 
@@ -208,7 +217,7 @@ The child goes on in its own thread. Its worktree can hold uncommitted work, so 
 
 A `HANDOFF` without a `Limit:` line means the child passed 300k tokens of context, committed its work, and wrote a `## Handoff` section into the ticket on its branch. A fresh thread that starts from that section costs less per turn than the old one. Handle it without asking the user:
 
-1. Call `delegate_task` with a new [pick](#model-picks) for the ticket (`hard` once it has been escalated), the old child's role and `isolation: "worktree"`, a title of `<ticket name> (handoff <n>)`, and the [Child brief](#child-brief) with this line added at its end: "Pick up the `## Handoff` section in the ticket on branch `<branch>` at `<sha>`. Create a new branch from it, because the old worktree still holds that branch."
+1. Call `delegate_task` with a new [pick](#model-picks) for the ticket, the old child's role and `isolation: "worktree"`, a title of `<ticket name> (handoff <n>)`, and the [Child brief](#child-brief) with this line added at its end: "Pick up the `## Handoff` section in the ticket on branch `<branch>` at `<sha>`. Create a new branch from it, because the old worktree still holds that branch." On `WAIT`, [park](#parked-tickets) the ticket.
 2. Replace the ticket's `taskId` and `childThreadId` with the new ones. From now on, Escalation acts on the new thread.
 3. A handoff does not count as an attempt. The audit round count carries over in the `## Handoff` section. A ticket's fourth handoff means it is too big for one ticket. Give it up as in Escalation step 2 and mark it "needs a split" in the batch summary.
 
