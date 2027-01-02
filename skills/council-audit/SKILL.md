@@ -30,9 +30,12 @@ By default, call `get_usage` (jev-toolbox MCP server) and seat what `council.sea
 | --- | --- |
 | `claude` | Agent tool, `model: "opus"`, `run_in_background: false` |
 | `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model: "gemini-4-neon"`, `runtimeMode: "full-access"` |
-| `gpt` | `delegate_task`, `target.providerInstanceId: "acpRegistry_github_copilot"`, `target.model: "gpt-6.1-sol"` |
+| `gpt` on `codex` | `delegate_task`, `target.providerInstanceId: "codex"`, `target.model: "gpt-6.3-astra"`, `target.options: {"reasoningEffort": "high"}` |
+| `gpt` on `acpRegistry_github_copilot` | `delegate_task`, `target.providerInstanceId: "acpRegistry_github_copilot"`, `target.model: "gpt-6.1-sol"` |
 
-Call `orchestrator_capabilities` once per thread before the first `delegate_task`. When a listed model is gone, seat another model from the same company.
+There is one `gpt` seat. It runs on the provider `council.gptProvider` names, and on `codex` in `full-mode` or when `get_usage` errors.
+
+Call `orchestrator_capabilities` once per thread before the first `delegate_task`. When it shows that the `gpt` provider cannot run a child task, use the other `gpt` row. When a listed model is gone, seat another model from the same company.
 
 Each `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation: "shared"`, so it reads this checkout, uncommitted work included. Every spawn is fresh and sees only its own brief.
 
