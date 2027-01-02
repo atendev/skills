@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Take one ticket from the Wayfinder map and see it through. One ticket per run.
 
+**In Codex**, read ~/.claude/skills/wayfinder-runner/codex.md before step 1. It gives the Codex tool for each Claude Code tool named here, and your own usage check.
+
 ## Repo rules win
 
 If the repo's `workflow.md`, `AGENTS.md` or `CLAUDE.md` defines the ticket loop, follow it for gates and ticket flow, including the commit questions and how many reports are written. One gate stays whatever they say: ask the user before anything is merged or pushed to the default branch. Where they are silent, this skill applies, including the council audit. Run one version of each gate, and say which one in the final report.
@@ -159,7 +161,7 @@ A thread whose message says it is a child of a wayfinder-master runs this skill 
 Report, at most 7 lines plus the skipped and surfaced lists:
 
 ```
-<STATUS> | <ticket name> | branch <branch> | sha <sha or -> | audit <verdict, round, each seat that ran with its model and score, skipped seats, declined count>
+<STATUS> | <ticket name> | branch <branch> | sha <short sha or -> | audit <verdict, round, each seat that ran with its model and score, skipped seats, declined count>
 Work: <commits> commits | <files> files, +<added> -<removed> | <passing> tests pass   (against the master branch)
 Report: <decision report path>
 PR: <url or ->
@@ -167,7 +169,7 @@ Decision: <one-line Decisions pointer, on DONE>
 Problems: <one line each, on STOPPED>
 Needs: <what the user must do, on WAITING>
 Skipped: <one line each, in super-auto>
-Limit: resets <ISO time>, on a usage-limit HANDOFF
+Limit: resets <ISO time>, on a usage-limit HANDOFF (`codex resets <ISO time>` for the Codex limit)
 Surfaced: <title | type | blocked-by ticket names>, one per line, on DONE
 ```
 

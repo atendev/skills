@@ -55,13 +55,15 @@ Super-auto mode is on when the user's message that starts this skill includes `s
 
    Then run `ask_jev_model_audit` with `current_model` set to this thread's model ID and `task_prompt` set to only the ticket body and its `type:`. Jev can raise a sonnet default to `claude-opus-5-6`, but only when it returns opus with a `task_scope` of `complex_architecture` and a `model_confidence` of 70% or more. Effort stays at the default and never goes above high. Keep Fable for [Escalation](#escalation) resumes. The audit's `model_match` and `recommended_skills` play no part in routing. If Jev returns an error, keep the default.
 
-   Record the pick and the reason (default, or Jev raise with its confidence) for the final report.
+   **GPT children.** When the message that starts this run puts a kind of ticket on a GPT model, as in `build tickets on gpt-6.2-sol`, that model at high effort replaces the sonnet default for it. A build ticket is a `task` whose result is code. Spawn it with `target.providerInstanceId: "codex"` and the effort in `target.options.reasoningEffort`. First run the [Usage check](#usage-check) with `--provider codex` added at its end: on `WRAPUP` or `STOP`, this ticket keeps the Claude default.
+
+   Record the pick and the reason (default, GPT by request, or Jev raise with its confidence) for the final report.
 3. **Claim and spawn.** Claim every ticket in the batch on the master branch in one commit. Then call `delegate_task` once per ticket with `isolation: "worktree"`, `mode: "async"`, `role` set to `implementation`, `research` or `design` (grilling), `target.model` and `target.options.effort` from step 2, a title of the ticket's name, and the brief from [Child brief](#child-brief). Keep each ticket's `taskId` and `childThreadId`.
 4. **Point the user at children that need them**: grilling (not in [Auto mode](#auto-mode)), prototype, design and hands-on tasks. Each talks to the user in its own thread. Tell the user once which thread to open, with its link. Then end the turn and wait for reports.
 5. **Answer each report** as it arrives. Each one starts with a status word:
    - `DONE`: mark the ticket done and wait for the rest of the batch.
    - `STOPPED`: run [Escalation](#escalation).
-   - `HANDOFF`: with a `Limit:` line, go to [Usage limit](#usage-limit). Otherwise run [Handoff](#handoff).
+   - `HANDOFF`: with a `Limit: codex` line, only the GPT plan has run out, so run [Handoff](#handoff) now with the type's Claude default as the model. With any other `Limit:` line, go to [Usage limit](#usage-limit). Otherwise run [Handoff](#handoff).
    - `WAITING`: tell the user what it needs and link its thread. The ticket stays claimed and open. When that child later returns `DONE`, merge it with the next batch, or on its own if there is none.
    - `QUESTIONS`: put the child's questions, options and recommendations into one `AskUserQuestion`, then send the answers to the child with `t3_thread_send`.
    - `REVIEWING`: the child is waiting on its council and wakes itself. Leave it. If its council tasks have ended and it has no active run, treat it as **No status word**.
@@ -74,7 +76,7 @@ Super-auto mode is on when the user's message that starts this skill includes `s
 Run this before every batch, [Escalation](#escalation) resume and [Handoff](#handoff) replacement. Do not ask the user about it.
 
 ```
-bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py
+~/.bun/bin/bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py
 ```
 
 - `OK`: go on.
@@ -164,7 +166,7 @@ When the frontier is empty or the user ends the run, and the master branch holds
 
 A stopped ticket keeps its thread. The thread's worktree, branch and history hold everything the child learned. A fresh child has to pay to learn it again. Restarted children have cost a third of a run's spend.
 
-1. **First `STOPPED`: resume.** Move the thread up one step with `t3_thread_configure` (`threadId` set to the child's `childThreadId`). A sonnet child goes to `claude-opus-5-6` at medium effort. An opus child stays on its model at xhigh effort. Use `claude-fable-5-2` only when the user asks for it. If the tool has no effort option, change the model only. Then send it the open problems with `t3_thread_send`. The resume is the ticket's second attempt and gets five audit rounds of its own.
+1. **First `STOPPED`: resume.** Move the thread up one step with `t3_thread_configure` (`threadId` set to the child's `childThreadId`). A sonnet or GPT child goes to `claude-opus-5-6` at medium effort, on `instanceId` `claudeAgent`. An opus child stays on its model at xhigh effort. Use `claude-fable-5-2` only when the user asks for it. If the tool has no effort option, change the model only. Then send it the open problems with `t3_thread_send`. The resume is the ticket's second attempt and gets five audit rounds of its own.
 2. **Second `STOPPED`: give it up.** Tell the child to commit its work as a draft. On the master branch, unclaim the ticket and add `Last child thread: <childThreadId> | branch <branch>` as the ticket file's last line, in one commit. List the ticket in the batch summary.
 3. **Picking it up later.** A later batch takes a ticket with that line only when the user asks. Claim it, then send that thread this message with `t3_thread_send`: "Merge `wayfinder/<slug>-master` into your branch, then continue with these open problems: <problems>." That resume is one attempt with five rounds. If it stops, give the ticket up again as in step 2. If the old thread cannot be found, start a new child from the saved branch.
 
@@ -202,7 +204,7 @@ List the master first, then one entry per child started so far. The script reads
 - Routing savings are measured. They are the same tokens priced as if every thread ran on the baseline model, minus the actual cost.
 - Fresh-context savings are an estimate. They are the cache reads one thread would have repeated if it had run every child ticket in turn.
 
-Show the script's output as it is. Then add one line per child with the model it ran on and why. The script names any thread it could not find. A child on a non-Claude provider has no transcript, so say it was not measured. Prices live in `prices.json` next to the script. Edit that file when prices change.
+Show the script's output as it is. Then add one line per child with the model it ran on and why. The script names any thread it could not find. The script does not read a GPT child's transcript, so say it was not measured. Prices live in `prices.json` next to the script. Edit that file when prices change.
 
 ## Final report
 

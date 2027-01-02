@@ -19,7 +19,7 @@ A round is one dispatch to the seats, counting from 1. A retry is not a round.
 
 ## Picking seats
 
-By default, call `get_usage` (jev-toolbox MCP server) and seat what `council.seats` marks true. The `claude` seat always sits. A seat left out is skipped without asking, with its `council.reasons` entry as the reason. If `get_usage` errors, seat all three and let [seat failures](#seat-failures) drop any that cannot run.
+By default, call `get_usage` (jev-toolbox MCP server; in Codex run `~/.bun/bin/bun ~/tools/jev-toolbox/usage-probe.ts --json`) and seat what `council.seats` marks true. The `claude` seat always sits. A seat left out is skipped without asking, with its `council.reasons` entry as the reason. If `get_usage` errors, seat all three and let [seat failures](#seat-failures) drop any that cannot run.
 
 - `full-mode`: seat all three without the quota check.
 - `single-mode [model]`: seat only `claude`, on `model` if one is given. Skip `gemini` and `gpt`.
@@ -29,6 +29,7 @@ By default, call `get_usage` (jev-toolbox MCP server) and seat what `council.sea
 | Seat | How to spawn |
 | --- | --- |
 | `claude` | Agent tool, `model: "opus"`, `run_in_background: false` |
+| `claude` from Codex | `delegate_task`, `target.providerInstanceId: "claudeAgent"`, `target.model: "claude-opus-5-6"` |
 | `gemini` | `delegate_task`, `target.providerInstanceId: "antigravity"`, `target.model: "gemini-4-neon"`, `runtimeMode: "full-access"` |
 | `gpt` on `codex` | `delegate_task`, `target.providerInstanceId: "codex"`, `target.model: "gpt-6.3-astra"`, `target.options: {"reasoningEffort": "high"}` |
 | `gpt` on `acpRegistry_github_copilot` | `delegate_task`, `target.providerInstanceId: "acpRegistry_github_copilot"`, `target.model: "gpt-6.1-sol"` |
@@ -41,14 +42,14 @@ Each `delegate_task` seat sets `role: "review"`, `mode: "async"` and `isolation:
 
 The `gemini` seat needs `full-access`: Antigravity otherwise waits for a human click and stalls. If T3 rejects it as above the caller's mode, spawn the seat with `auto`.
 
-Start both `delegate_task` seats, then the `claude` seat, so they run at once. If `claude` returns while a delegate is still running, end your turn. Each delegate's completion wakes this thread; read its reply with `task_status`. Start triage, and change no files, only once every seat you started has replied or been skipped.
+Start both `delegate_task` seats, then the `claude` seat, so they run at once. If `claude` returns while a delegate is still running, or in Codex once all three are started, end your turn. Each delegate's completion wakes this thread; read its reply with `task_status`. Start triage, and change no files, only once every seat you started has replied or been skipped.
 
 ## Usage limit
 
 Before each round, run:
 
 ```
-bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py
+~/.bun/bin/bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py
 ```
 
 On `OK` or `UNKNOWN`, go on. A `USAGE NOTICE` or `WRAPUP` (93%) means dispatch nothing new, retries included, but let running seats reply and finish triage. A `USAGE LIMIT NEAR` notice, a spawn denied by usage-hook or `STOP` (97%) means also stop every running delegate seat with `task_cancel`.
@@ -100,7 +101,7 @@ The brief carries the work and the facts, never your own verdict or summary, in 
    - each seat whose blocking problem was fixed or rebutted
    - after a fix to a blocking problem, every seat, since its earlier reply no longer covers the work
 
-A seat that lists a blocking problem again after reading your rebuttal gets no second rebuttal. Ask the user who is right: if the seat, fix it and go on from step 3; if you, mark it settled. If you cannot ask (no AskUserQuestion, a child of wayfinder-master, or auto mode), return `STOPPED`.
+A seat that lists a blocking problem again after reading your rebuttal gets no second rebuttal. Ask the user who is right: if the seat, fix it and go on from step 3; if you, mark it settled. If you cannot ask (no question tool, a child of wayfinder-master, or auto mode), return `STOPPED`.
 
 ## Approval gate
 

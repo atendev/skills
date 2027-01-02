@@ -3,10 +3,11 @@
 
 Usage: active-runs.py [--minutes 15] [--per-master 3] [--slug SLUG] [--run RUN]
 
-Each ticket counts through its newest tagged transcript. That transcript is active when
-it changed within the window and its last turn did not end (an end_turn reply or an
-interruption), so finished, handed-off and cancelled children free their slot at once. A turn that
-ended on `REVIEWING` is still active for up to 60 minutes: the child waits for its council.
+Claude Code and Codex transcripts both count. Each ticket counts through its newest tagged
+transcript. That transcript is active when it changed within the window and its last turn
+did not end (an end_turn reply, a task_complete event or an interruption), so finished,
+handed-off and cancelled children free their slot at once. A turn that ended on
+`REVIEWING` is still active for up to 60 minutes: the child waits for its council.
 Masters are listed when their transcript changed within 120 minutes, since a master sits
 idle while its children work. Each master has its own budget of --per-master children.
 With --slug, a line "same map: <run>" flags another master on that map (--run excludes
@@ -21,6 +22,8 @@ import time
 
 PROJECTS = os.path.expanduser("~/.claude/projects")
 TAG = re.compile(r"printf 'wfm-%s\\n' '([A-Za-z0-9._-]+)-(master|\d+)-(\d+)'")
+CODEX = os.path.expanduser("~/.codex")
+PRINTED_TAG = re.compile(r"wfm-([A-Za-z0-9._-]+)-(master|\d+)-(\d+)")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--minutes", type=int, default=15)
@@ -77,8 +80,65 @@ def turn_ended(last):
     return "[Request interrupted" in text_of(msg)
 
 
+def codex_chats():
+    """Each Codex chat's files, newest first: resuming a chat starts a new file, and T3 archives a delegated chat when its task ends."""
+    chats = {}
+    for folder in ("sessions", "archived_sessions"):
+        for p in glob.glob(os.path.join(CODEX, folder, "**", "rollout-*.jsonl"), recursive=True):
+            chats.setdefault(os.path.basename(p)[28:64], []).append(p)
+    return [sorted(paths, key=os.path.getmtime, reverse=True) for paths in chats.values()]
+
+
+def codex_rows(path):
+    with open(path, errors="replace") as f:
+        for line in f:
+            try:
+                yield json.loads(line).get("payload") or {}
+            except json.JSONDecodeError:
+                continue
+
+
+def codex_tag(paths):
+    """The first tag a printf call printed. A brief can quote the command too, so only the output counts."""
+    for path in reversed(paths):
+        calls = set()
+        for row in codex_rows(path):
+            if row.get("type") == "custom_tool_call" and "wfm-%s" in row["input"]:
+                calls.add(row["call_id"])
+            elif row.get("type") == "custom_tool_call_output" and row["call_id"] in calls:
+                m = PRINTED_TAG.search(json.dumps(row["output"]))
+                if m:
+                    return m.groups()
+    return None
+
+
+def codex_status(path):
+    """"working", "reviewing" or "ended"."""
+    status = "ended"
+    for row in codex_rows(path):
+        if row.get("type") == "task_started":
+            status = "working"
+        elif row.get("type") == "turn_aborted":
+            status = "ended"
+        elif row.get("type") == "task_complete":
+            waiting = (row["last_agent_message"] or "").lstrip("* \n").startswith("REVIEWING")
+            status = "reviewing" if waiting else "ended"
+    return status
+
+
 runs = {}
 newest = {}
+
+
+def record(tag, mtime, status):
+    slug, who, run = tag
+    r = runs.setdefault((slug, run), {"master": False, "children": set()})
+    if who == "master":
+        r["master"] = True
+    elif mtime > newest.get(tag, (0, None))[0]:
+        newest[tag] = (mtime, status)
+
+
 for p in glob.glob(os.path.join(PROJECTS, "**", "*.jsonl"), recursive=True):
     mtime = os.path.getmtime(p)
     if now - mtime > 120 * 60:
@@ -87,17 +147,18 @@ for p in glob.glob(os.path.join(PROJECTS, "**", "*.jsonl"), recursive=True):
         if "printf 'wfm-" not in f.read():
             continue
     tag, last = scan(p)
-    if not tag:
+    if tag:
+        record(tag, mtime, "reviewing" if reviewing(last) else "ended" if turn_ended(last) else "working")
+for paths in codex_chats():
+    mtime = os.path.getmtime(paths[0])
+    if now - mtime > 120 * 60:
         continue
-    slug, who, run = tag
-    r = runs.setdefault((slug, run), {"master": False, "children": set()})
-    if who == "master":
-        r["master"] = True
-    elif mtime > newest.get(tag, (0, None))[0]:
-        newest[tag] = (mtime, last)
-for (slug, who, run), (mtime, last) in newest.items():
-    window = max(a.minutes, 60) if reviewing(last) else a.minutes
-    if now - mtime <= window * 60 and not turn_ended(last):
+    tag = codex_tag(paths)
+    if tag:
+        record(tag, mtime, codex_status(paths[0]))
+for (slug, who, run), (mtime, status) in newest.items():
+    window = max(a.minutes, 60) if status == "reviewing" else a.minutes
+    if now - mtime <= window * 60 and status != "ended":
         runs[(slug, run)]["children"].add(who)
 for (slug, run), r in sorted(runs.items()):
     print(f"{slug} run {run}: {'master, ' if r['master'] else ''}{len(r['children'])} active child thread(s) {' '.join(sorted(r['children']))}")

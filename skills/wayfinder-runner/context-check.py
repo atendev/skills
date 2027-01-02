@@ -7,6 +7,9 @@ With no MARKER the script reads this session's own transcript, found by
 CLAUDE_CODE_SESSION_ID. A subagent shares its parent's session ID, so it echoes a tag
 once with printf and passes it as MARKER; the script then finds the newest transcript
 under ~/.claude/projects whose Bash call printed it.
+In Codex every subagent has its own CODEX_THREAD_ID, so the script reads that chat and
+ignores MARKER. There the limit is at most 80% of the model's window, because Codex
+compacts a chat that gets close to it.
 Output is one line starting with OK, HANDOFF or UNKNOWN.
 """
 import argparse
@@ -16,6 +19,7 @@ import os
 import time
 
 PROJECTS = os.path.expanduser("~/.claude/projects")
+CODEX = os.path.expanduser("~/.codex")
 
 
 def echoed(path, marker):
@@ -68,15 +72,43 @@ def own_session():
     return next(iter(glob.glob(os.path.join(PROJECTS, "*", f"{session}.jsonl"))), None)
 
 
+def codex_context(thread):
+    """The chat's last request and the model's window, or zeros before the first reply."""
+    # T3 archives a delegated chat when its task ends, and resuming a chat starts a new file.
+    paths = [p for folder in ("sessions", "archived_sessions")
+             for p in glob.glob(os.path.join(CODEX, folder, "**", f"rollout-*-{thread}*.jsonl"), recursive=True)]
+    ctx = window = 0
+    if not paths:
+        return ctx, window
+    with open(max(paths, key=os.path.getmtime), errors="replace") as f:
+        for line in f:
+            if '"token_count"' not in line:
+                continue
+            try:
+                payload = json.loads(line)["payload"]
+            except json.JSONDecodeError:
+                continue
+            if payload.get("type") == "token_count" and payload["info"]:
+                ctx = payload["info"]["last_token_usage"]["input_tokens"]
+                window = payload["info"]["model_context_window"]
+    return ctx, window
+
+
 ap = argparse.ArgumentParser()
 ap.add_argument("marker", nargs="?")
 ap.add_argument("--limit", type=int, default=300000)
 a = ap.parse_args()
-path = tagged(a.marker) if a.marker else own_session()
-ctx = last_context(path) if path else 0
-if ctx:
-    state = "HANDOFF" if ctx >= a.limit else "OK"
-    print(f"{state} context {ctx // 1000}k of {a.limit // 1000}k limit")
+codex_thread = os.environ.get("CODEX_THREAD_ID")
+limit = a.limit
+if codex_thread:
+    ctx, window = codex_context(codex_thread)
+    limit = min(limit, window * 4 // 5)
 else:
-    what = f"echoed {a.marker} in the last 12 hours" if a.marker else "found for this session"
+    path = tagged(a.marker) if a.marker else own_session()
+    ctx = last_context(path) if path else 0
+if ctx:
+    state = "HANDOFF" if ctx >= limit else "OK"
+    print(f"{state} context {ctx // 1000}k of {limit // 1000}k limit")
+else:
+    what = f"echoed {a.marker} in the last 12 hours" if a.marker and not codex_thread else "found for this session"
     print(f"UNKNOWN context size: no transcript {what}")
