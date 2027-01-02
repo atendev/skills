@@ -18,14 +18,14 @@ import glob
 import json
 import os
 import re
+import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import codex_chats
 
 PROJECTS = os.path.expanduser("~/.claude/projects")
 TAG = re.compile(r"printf 'wfm-%s\\n' '([A-Za-z0-9._-]+)-(master|\d+)-(\d+)'")
-CODEX = os.path.expanduser("~/.codex")
-# Codex runs commands from a script, so the quotes and the backslash can arrive escaped.
-CODEX_TAG = re.compile(r"""printf \\*['"]wfm-%s\\+n\\*['"] \\*['"]([A-Za-z0-9._-]+)-(master|\d+)-(\d+)""")
-BRIEFING = re.compile(r"(?:delegate_task|spawn_agent|t3_thread_send|t3_thread_launch|create_threads)\s*\(")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--minutes", type=int, default=15)
@@ -82,40 +82,11 @@ def turn_ended(last):
     return "[Request interrupted" in text_of(msg)
 
 
-def codex_chats():
-    """Each Codex chat's files, newest first: resuming a chat starts a new file, and T3 archives a delegated chat when its task ends."""
-    chats = {}
-    for folder in ("sessions", "archived_sessions"):
-        for p in glob.glob(os.path.join(CODEX, folder, "**", "rollout-*.jsonl"), recursive=True):
-            chats.setdefault(os.path.basename(p)[28:64], []).append(p)
-    return [sorted(paths, key=os.path.getmtime, reverse=True) for paths in chats.values()]
-
-
-def codex_rows(path):
-    with open(path, errors="replace") as f:
-        for line in f:
-            try:
-                yield json.loads(line).get("payload") or {}
-            except json.JSONDecodeError:
-                continue
-
-
-def codex_tag(paths):
-    """The first tag the chat ran. A call that briefs another chat can quote the command, so it does not count."""
-    for path in reversed(paths):
-        for row in codex_rows(path):
-            if row.get("type") != "custom_tool_call" or BRIEFING.search(row["input"]):
-                continue
-            m = CODEX_TAG.search(row["input"])
-            if m:
-                return m.groups()
-    return None
-
-
 def codex_status(path):
     """"working", "reviewing" or "ended"."""
     status = "ended"
-    for row in codex_rows(path):
+    for row in codex_chats.rows(path):
+        row = row.get("payload") or {}
         if row.get("type") == "task_started":
             status = "working"
         elif row.get("type") == "turn_aborted":
@@ -149,11 +120,11 @@ for p in glob.glob(os.path.join(PROJECTS, "**", "*.jsonl"), recursive=True):
     tag, last = scan(p)
     if tag:
         record(tag, mtime, "reviewing" if reviewing(last) else "ended" if turn_ended(last) else "working")
-for paths in codex_chats():
+for paths in codex_chats.chats():
     mtime = os.path.getmtime(paths[0])
     if now - mtime > 120 * 60:
         continue
-    tag = codex_tag(paths)
+    tag = codex_chats.tag(paths)
     if tag:
         record(tag, mtime, codex_status(paths[0]))
 for (slug, who, run), (mtime, status) in newest.items():

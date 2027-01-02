@@ -116,7 +116,7 @@ Claude usage is near its limit when a `USAGE NOTICE` (93%) or `USAGE LIMIT NEAR`
 
 Running alone, write `## Handoff` as in [Context limit](#context-limit), with a `Limit reset: <ISO time>` line, but leave everything uncommitted in this checkout. Then follow the notice: run the `handoff` skill, schedule the resume it describes, and end your turn. Without a notice, schedule that resume yourself: `schedule_task` once at the reset plus 2 minutes, bound to this thread.
 
-[Picking up](#picking-up) after a limit starts with the check in `council-audit`'s Usage limit section. On `WRAPUP` or `STOP`, the limit still holds: running alone, schedule the resume for the new reset and end your turn; as a child, return the limit `HANDOFF` again.
+[Picking up](#picking-up) after a limit starts with the usage check for the plan this thread runs on: the one in `council-audit`'s Usage limit section for Claude, the one in codex.md for Codex. On `WRAPUP` or `STOP`, the limit still holds: running alone, schedule the resume for the new reset and end your turn; as a child, return the limit `HANDOFF` again.
 
 ## Auto mode
 
@@ -153,7 +153,7 @@ A thread whose message says it is a child of a wayfinder-master runs this skill 
 - No CI. Push without forcing. If the repo works through PRs, open one against `wayfinder/<slug>-master` and link it.
 - Record the resolution, commit, push, and return `DONE`.
 - When the ticket needs the user (design approval, a prototype reaction, a hands-on step, a build map's ticket list, or a question marked needs the user), ask in your own thread. If no answer can come, return `WAITING` with what you need.
-- On a [usage limit](#usage-limit), commit the work as `wip:` with the `## Handoff` section and its `Limit reset:` line, return `HANDOFF` with a `Limit:` line, and end your turn. Skip the notice's own steps: the master waits for the reset.
+- On a [usage limit](#usage-limit), commit the work as `wip:` with the `## Handoff` section and its `Limit reset:` line, return `HANDOFF` with a `Limit:` line, and end your turn. Write `audit left` in it when only the audit and what follows it remain, otherwise `work left`. Skip the notice's own steps: the master moves the ticket to the other plan or waits for the reset.
 - When the council returns `STOPPED`, or on a failure you cannot explain, return `STOPPED`.
 - Wait inside your turn for background work. End a turn only with a status word, or with `REVIEWING` while council replies are pending: each reply wakes this thread.
 - For context checks use the tag form from your brief's `printf` line. On `HANDOFF`, write the handoff, return `HANDOFF` and end your turn.
@@ -169,7 +169,7 @@ Decision: <one-line Decisions pointer, on DONE>
 Problems: <one line each, on STOPPED>
 Needs: <what the user must do, on WAITING>
 Skipped: <one line each, in super-auto>
-Limit: resets <ISO time>, on a usage-limit HANDOFF (`codex resets <ISO time>` for the Codex limit)
+Limit: <claude or codex> resets <ISO time> | <audit left or work left>, on a usage-limit HANDOFF
 Surfaced: <title | type | blocked-by ticket names>, one per line, on DONE
 ```
 

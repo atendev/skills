@@ -6,7 +6,7 @@ My collection of skills for AI coding agents such as Claude Code. Each skill is 
 
 - **simply.** Makes the agent write in plain, clear English and shrinks long text into a short summary. It cleans AI writing habits from everything you read, including commits and specs. Meant to be on in every chat.
 - **wayfinder.** Plans a large piece of work as a map of decision tickets, then resolves them one at a time. This is my edited copy of Matt Pocock's skill. It keeps maps in the project's `.plan/` folder, publishes a copy to a `wayfinder-maps` branch, and pins research subagents to a cheaper model. See `NOTICE`.
-- **wayfinder-master.** Hands ready wayfinder tickets to `wayfinder-runner` threads in batches. It picks the cheapest model that can do each ticket, merges each finished batch and keeps a run log.
+- **wayfinder-master.** Hands ready wayfinder tickets to `wayfinder-runner` threads in batches. It picks a Claude or GPT model for each ticket, and for itself, from how hard the work is and how much of each plan is left. It merges each finished batch and keeps a run log.
 - **wayfinder-runner.** Runs the next wayfinder ticket from start to finish. It implements the ticket, has a council audit it, commits, watches CI, and fixes failures.
 - **council-audit.** Has three reviewers from three companies (Claude, Gemini and GPT) judge finished work in parallel. It passes when no bug or missed requirement is left open. `wayfinder-runner` uses it as its audit gate, and you can ask for it directly. Reviewers without quota are skipped. Pass `full-mode` to seat all three without the quota check, or `single-mode [model]` to run only the Claude seat.
 - **handoff.** Saves unfinished work to a note in `.handoff/`, and can continue it in a new T3 thread.
@@ -50,7 +50,7 @@ Link each skill under the folder name it already has. Some skills call scripts a
 ## Skills that depend on others
 
 - `wayfinder-runner` calls `council-audit`, so install the two together.
-- `wayfinder-master` runs `council-audit`'s `scripts/usage-level.py`, so install them together.
+- `wayfinder-master` starts `wayfinder-runner` threads, and runs the Jev toolbox's `pick-model.ts` under `~/tools/jev-toolbox` with `bun`.
 - `council-audit` needs T3 Code's `delegate_task` tool and the Jev toolbox: its `get_usage` tool, and `usage-probe.ts` under `~/tools/jev-toolbox` run with `bun`.
 - `handoff` and `session-pickup` work as a pair. Starting a new thread needs T3 Code.
 - The wayfinder skills expect a `.plan/` folder in your project to track maps and tickets.

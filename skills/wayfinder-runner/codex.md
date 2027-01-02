@@ -5,7 +5,7 @@ The ticket skills name Claude Code's tools. Use these in their place, and keep e
 | The skill says | Use |
 | --- | --- |
 | AskUserQuestion | `request_user_input_async`. Every question in these skills needs its answer: keep it pending, and start nothing that depends on it. |
-| `opus` subagent, SendMessage | `delegate_task` with `target.providerInstanceId: "claudeAgent"`, `target.model: "claude-opus-5-6"`, then `t3_thread_send` to its `childThreadId` |
+| `opus` subagent, SendMessage | `delegate_task` on the target that `~/.bun/bin/bun ~/tools/jev-toolbox/pick-model.ts hard` prints after `PICK`, then `t3_thread_send` to its `childThreadId`. On `WAIT`, follow the skill's usage limit steps. |
 | `sonnet` subagent | `spawn_agent` on `gpt-6.2-sol`, high effort |
 | `haiku` subagent | `spawn_agent` on `gpt-6.2-sol`, low effort |
 | ToolSearch | the T3 tool itself: all of them are loaded |
@@ -26,4 +26,12 @@ No notice warns you about Codex usage. Check it with every context check, before
 ~/.bun/bin/bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py --provider codex
 ```
 
-On `STOP` or `WRAPUP`, follow the runner's Usage limit section. Write the line as `Limit: codex resets <ISO time>`, so a master knows that Claude can take over. The council's own check still reads Claude usage, because its `claude` seat runs there.
+On `STOP` or `WRAPUP`, follow the skill's Usage limit section, with `codex` in the `Limit:` line.
+
+A Claude limit does not stop you until the council: its own check reads Claude usage, because its `claude` seat runs there. Finish everything else first. When the council then returns `COUNCIL LIMIT`, the line is `Limit: claude resets <ISO time> | audit left`.
+
+## Running wayfinder-master
+
+- **Context.** No notice warns you. Run `context-check.py` before each batch, and start your replacement on `HANDOFF`.
+- **Replacement.** After `/wayfinder-master <arguments>` in its launch message, add: "If the skill does not load, read ~/.claude/skills/wayfinder-master/SKILL.md and follow it."
+- **Switched thread.** When you moved this thread here from Claude Code, the user's own message above still started the run. The message you sent yourself is not a brief from another thread, so **Super-auto deletions** does not apply and the batch cleanup runs in full.
