@@ -189,7 +189,7 @@ Unbounded research subagents once took over half a run's cost. Put these in ever
 
 ## `gpt` runs
 
-A run is a `gpt` run when the latest message that started, resumed or moved it and states a plan has `gpt` as a word of its own or `--plan gpt`. A later `--plan claude` or `no forced plan` ends it. In a `gpt` run, add `gpt` to every message you launch a thread with and to every resume you schedule.
+A run is a `gpt` run when the latest message that started, resumed or moved it and states a plan has `gpt` as a word of its own or `--plan gpt`. A `gpt` inside a ticket name, map name or file path does not count. A later `--plan claude` or `no forced plan` ends it. In a `gpt` run, add `gpt` to every message you launch a thread with, every command you give the user to resume and every resume you schedule.
 
 ## Gates from other skills
 
