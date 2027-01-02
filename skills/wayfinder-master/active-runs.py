@@ -25,7 +25,7 @@ TAG = re.compile(r"printf 'wfm-%s\\n' '([A-Za-z0-9._-]+)-(master|\d+)-(\d+)'")
 CODEX = os.path.expanduser("~/.codex")
 # Codex runs commands from a script, so the quotes and the backslash can arrive escaped.
 CODEX_TAG = re.compile(r"""printf \\*['"]wfm-%s\\+n\\*['"] \\*['"]([A-Za-z0-9._-]+)-(master|\d+)-(\d+)""")
-BRIEFING = re.compile(r"delegate_task|spawn_agent|t3_thread_send|t3_thread_launch|create_threads")
+BRIEFING = re.compile(r"(?:delegate_task|spawn_agent|t3_thread_send|t3_thread_launch|create_threads)\s*\(")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--minutes", type=int, default=15)

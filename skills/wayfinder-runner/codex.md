@@ -15,7 +15,8 @@ The ticket skills name Claude Code's tools. Use these in their place, and keep e
 
 - **Launch messages.** Codex does not list these skills. After `/wayfinder-runner <ticket name>` in a message you launch a thread with, add: "If the skill does not load, read ~/.claude/skills/wayfinder-runner/SKILL.md and follow it."
 - **Context checks.** With or without a tag, `context-check.py` reads the chat that runs it, and a subagent counts as its own chat.
-- **Held commands.** As a child of a wayfinder-master, outside super-auto mode, return `WAITING` with the command the shell guard held.
+- **Held commands.** When another thread's message started you, leave a command the shell guard held unrun, because only the user can answer the guard. Outside super-auto mode, return `WAITING` with the command. In super-auto mode, treat it as a skip and follow **After a skip**.
+- **Super-auto deletions.** When another thread's message started you in super-auto mode, delete only inside build and cache folders. Every other deletion is a skip, including the temp files, worktrees and branches this run made.
 
 ## Codex usage limit
 

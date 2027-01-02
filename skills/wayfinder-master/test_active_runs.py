@@ -87,6 +87,12 @@ class Codex(unittest.TestCase):
         self.transcript(1, [STARTED, {"type": "response_item", "payload": spawn}])
         self.assertEqual(self.runs("--run", RUN), ["slots free: 3 of 3"])
 
+    def test_looking_up_a_delegate_tool_beside_the_tag_holds_a_slot(self):
+        tag, output = tagged("012")
+        tag["payload"]["input"] = "text(ALL_TOOLS.filter(x=>/delegate_task/.test(x.name))); " + tag["payload"]["input"]
+        self.transcript(1, [STARTED, tag, output])
+        self.assertEqual(self.free(), "slots free: 2 of 3")
+
     def test_a_master_is_listed_for_its_map(self):
         self.transcript(1, [STARTED, *tagged("master")])
         self.assertEqual(self.runs("--slug", "my-map"), [f"my-map run {RUN}: master, 0 active child thread(s) ", f"same map: {RUN}"])
