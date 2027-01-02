@@ -2,9 +2,9 @@
 # Keep each blurb under about 60 characters. A skill with no line here falls
 # back to the start of its SKILL.md description.
 simply: Writes in plain English and shrinks long text into summaries
-wayfinder: Plans big work as a map of decision tickets
+wayfinder: Tracks decisions and builds on one map of usable milestones
 wayfinder-master: Hands wayfinder tickets to runner threads in batches
-wayfinder-runner: Runs one wayfinder ticket from start to finish
+wayfinder-runner: Works through related Wayfinder tickets with risk-based reviews
 council-audit: Three AI auditors from three providers judge your work
 handoff: Saves unfinished work so a new thread can continue
 session-pickup: Resumes work from a handoff note

@@ -11,8 +11,10 @@ branch, so a claim or answer committed there counts. One line per open ticket, i
   WAITING | 005 | task | Title | path | on 003, 004
   GIVEN UP | 006 | task | Title | path
 
-The last line counts resolved, ruled out and open tickets.
+With no open tickets on a milestone map, report PLAN, INTEGRATE or VERIFY
+before the counts. Only the map owner can confirm the demonstration passed.
 """
+
 import re
 import subprocess
 import sys
@@ -21,13 +23,13 @@ from pathlib import Path
 
 
 def git(cwd, *args):
-    r = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False)
     return r.stdout if r.returncode == 0 else ""
 
 
 def parse(text):
     meta, key = {}, None
-    front = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    front = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
     for line in front.group(1).splitlines() if front else []:
         if line.lstrip().startswith("- ") and key:
             meta[key] += " " + line.lstrip()[2:]
@@ -36,10 +38,10 @@ def parse(text):
             meta[key] = value.strip()
 
     def section(name):
-        m = re.search(rf"^## {name}[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        m = re.search(rf"^## {name}[ \t]*\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
         return bool(m and m.group(1).strip())
 
-    title = re.search(r"^# (.+)$", text, re.M)
+    title = re.search(r"^# (.+)$", text, re.MULTILINE)
     return {
         "type": meta.get("type", "?"),
         "blocked_by": [int(n) for n in re.findall(r"\d+", meta.get("blocked_by", ""))],
@@ -49,7 +51,7 @@ def parse(text):
         "answered": section("Answer"),
         "ruled_out": section("Ruled out"),
         "handoff": section("Handoff"),
-        "given_up": bool(re.search(r"^Last child thread:", text, re.M)),
+        "given_up": bool(re.search(r"^Last child thread:", text, re.MULTILINE)),
     }
 
 
@@ -63,12 +65,24 @@ def stale(claimed_at):
     return (datetime.now(timezone.utc) - then).total_seconds() > 86400
 
 
+def ticket_number(path):
+    return int(re.findall(r"^\d+", path.name)[0])
+
+
+def first(copies, key):
+    return next(((b, c) for b, c in copies if c[key]), None)
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     map_dir = Path(sys.argv[1]).resolve()
-    files = sorted((map_dir / "tickets").glob("[0-9]*.md"), key=lambda p: int(re.match(r"\d+", p.name).group()))
-    if not files:
+    index = map_dir / "map.md"
+    document = index.read_text() if index.exists() else ""
+    headings = set(document.splitlines())
+    milestones = "## Completed milestones" in headings
+    files = sorted((map_dir / "tickets").glob("[0-9]*.md"), key=ticket_number)
+    if not files and not milestones:
         sys.exit(f"No tickets under {map_dir / 'tickets'}")
     root = git(map_dir, "rev-parse", "--show-toplevel").strip()
     refs = git(map_dir, "for-each-ref", "--format=%(refname:short)", "refs/heads/wayfinder/").split()
@@ -76,7 +90,7 @@ def main():
 
     tickets = {}
     for path in files:
-        number = int(re.match(r"\d+", path.name).group())
+        number = ticket_number(path)
         here = parse(path.read_text())
         copies = [(None, here)]
         for b in branches:
@@ -86,17 +100,14 @@ def main():
             if text:
                 copies.append((b, parse(text)))
 
-        def first(key):
-            return next(((b, c) for b, c in copies if c[key]), None)
-
         tickets[number] = {
             **here,
             "given_up_here": here["given_up"] and not here["claimed_by"],
             "path": path.relative_to(root).as_posix() if root else str(path),
-            "answered": first("answered"),
-            "ruled_out": first("ruled_out"),
-            "claim": first("claimed_by"),
-            "handoff": first("handoff"),
+            "answered": first(copies, "answered"),
+            "ruled_out": first(copies, "ruled_out"),
+            "claim": first(copies, "claimed_by"),
+            "handoff": first(copies, "handoff"),
         }
 
     counts = {"resolved": 0, "ruled out": 0, "open": 0}
@@ -109,7 +120,9 @@ def main():
             continue
         counts["open"] += 1
         head = f"{number:03d} | {t['type']} | {t['title']} | {t['path']}"
-        waiting = [n for n in t["blocked_by"] if n not in tickets or not (tickets[n]["answered"] or tickets[n]["ruled_out"])]
+        waiting = [
+            n for n in t["blocked_by"] if n not in tickets or not (tickets[n]["answered"] or tickets[n]["ruled_out"])
+        ]
         if t["given_up_here"]:
             print(f"GIVEN UP | {head}")
         elif t["claim"]:
@@ -122,11 +135,30 @@ def main():
         elif waiting:
             print(f"WAITING | {head} | on {', '.join(f'{n:03d}' for n in waiting)}")
         else:
-            elsewhere = sorted({
-                tickets[n]["answered"][0] for n in t["blocked_by"]
-                if tickets[n]["answered"] and tickets[n]["answered"][0]
-            })
+            elsewhere = sorted(
+                {
+                    tickets[n]["answered"][0]
+                    for n in t["blocked_by"]
+                    if tickets[n]["answered"] and tickets[n]["answered"][0]
+                }
+            )
             print(f"READY | {head}" + (f" | needs branch {', '.join(elsewhere)}" if elsewhere else ""))
+    if milestones and not counts["open"]:
+        pending = sorted(
+            {
+                result[0]
+                for ticket in tickets.values()
+                if (result := ticket["ruled_out"] or ticket["answered"]) and result[0]
+            }
+        )
+        if pending:
+            print("INTEGRATE | " + ", ".join(pending))
+        elif "## Result" not in headings:
+            current = document.partition("\n## Current milestone\n")[2].partition("\n## ")[0]
+            if any(f"](./tickets/{path.name})" in current for path in files):
+                print("VERIFY | Demonstrate the current milestone on this checkout")
+            else:
+                print("PLAN | Choose the next milestone within the requested scope")
     print(", ".join(f"{v} {k}" for k, v in counts.items()))
 
 

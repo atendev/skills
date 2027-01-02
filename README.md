@@ -5,10 +5,10 @@ My collection of skills for AI coding agents such as Claude Code. Each skill is 
 ## Skills
 
 - **simply.** Makes the agent write in plain, clear English and shrinks long text into a short summary. It cleans AI writing habits from everything you read, including commits and specs. Meant to be on in every chat.
-- **wayfinder.** Plans a large piece of work as a map of decision tickets, then resolves them one at a time. This is my edited copy of Matt Pocock's skill. It keeps maps in the project's `.plan/` folder, publishes a copy to a `wayfinder-maps` branch, and pins research subagents to a cheaper model. See `NOTICE`.
+- **wayfinder.** For builds spanning sessions, keep one map in `.plan/` and write tickets only for the current usable milestone. Demonstrate it before expanding the next. Setup stays local unless you enable publishing to `wayfinder-maps`. Existing hooks and older decision and build maps still work. Adapted from Matt Pocock's skill. See `NOTICE`.
 - **wayfinder-master.** Hands ready wayfinder tickets to `wayfinder-runner` threads in batches. It picks a Claude or GPT model for each ticket, and for itself, from how hard the work is and how much of each plan is left. It merges each finished batch and keeps a run log. A ticket you start yourself with `wayfinder-runner` stays on that chat's own model.
-- **wayfinder-runner.** Runs the next wayfinder ticket from start to finish. It implements the ticket, has a council audit it, commits, watches CI, and fixes failures.
-- **council-audit.** Has three reviewers from three companies (Claude, Gemini and GPT) judge finished work in parallel. It passes when no bug or missed requirement is left open. `wayfinder-runner` uses it as its audit gate, and you can ask for it directly. Reviewers without quota are skipped. Pass `full-mode` to seat all three without the quota check, or `single-mode [model]` to run only the Claude seat.
+- **wayfinder-runner.** Works through related tickets in the same thread when there is enough context. Automatic solo work stays local. Explicit runs use the branch and CI workflow.
+- **council-audit.** Has three reviewers from three companies (Claude, Gemini and GPT) judge finished work in parallel. It passes when no bug or missed requirement is left open. `wayfinder-runner` uses it for high-risk work, and you can ask for it directly. Reviewers without quota are skipped. Pass `full-mode` to seat all three without the quota check, or `single-mode [model]` to run only the Claude seat.
 - **handoff.** Saves unfinished work to a note in `.handoff/`, and can continue it in a new T3 thread.
 - **session-pickup.** Resumes work from a handoff note without redoing it.
 - **youtube-breakdown.** Fetches a YouTube transcript and turns it into a short breakdown with a TL;DR, key points and timestamps.
@@ -49,7 +49,7 @@ Link each skill under the folder name it already has. Some skills call scripts a
 
 ## Skills that depend on others
 
-- `wayfinder-runner` calls `council-audit`, so install the two together.
+- Install the three Wayfinder skills together. The runner uses `code-review` for ordinary work and `council-audit` for high-risk work.
 - `wayfinder-master` starts `wayfinder-runner` threads, and runs the Jev toolbox's `pick-model.ts` under `~/tools/jev-toolbox` with `bun`.
 - `council-audit` needs T3 Code's `delegate_task` tool and the Jev toolbox: its `get_usage` tool, and `usage-probe.ts` under `~/tools/jev-toolbox` run with `bun`.
 - `handoff` and `session-pickup` work as a pair. Starting a new thread needs T3 Code.
@@ -58,6 +58,12 @@ Link each skill under the folder name it already has. Some skills call scripts a
 - `ui` needs its design guides in `~/.agents/library`.
 - `virtual-desktop` needs `kwin_wayland` and `spectacle` on Linux, and Xcode or [Tart](https://tart.run) on macOS.
 - `youtube-breakdown` runs `scripts/yt.py` and needs [`uv`](https://docs.astral.sh/uv/).
+
+## Tests
+
+To compare time and tokens for equivalent work in Claude Code or Codex, see [Measuring runs](skills/wayfinder-master/measurement.md). The report reads local transcripts on demand.
+
+Run `bash scripts/verify.sh` with Python 3 and Git. It checks the Wayfinder shell scripts and runs the map, runner, dispatcher and council usage tests locally. It starts no live agents.
 
 ## Adding a skill
 

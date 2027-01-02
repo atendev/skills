@@ -42,6 +42,12 @@ class Codex(unittest.TestCase):
     def test_over_the_limit(self):
         self.transcript("sessions/2027/01/02", [tokens(300000)])
         self.assertEqual(self.check(), "HANDOFF context 300k of 300k limit")
+        self.assertEqual(self.check("--next-ticket"), "FRESH context 300k of 300k limit")
+
+    def test_next_ticket_reserves_room_inside_the_model_window(self):
+        self.transcript("sessions/2027/01/02", [tokens(100000, window=250000)])
+        self.assertEqual(self.check(), "OK context 100k of 200k limit")
+        self.assertEqual(self.check("--next-ticket"), "FRESH context 100k of 200k limit")
 
     def test_hands_off_before_a_small_window_fills(self):
         self.transcript("sessions/2027/01/02", [tokens(210000, window=258400)])
@@ -63,6 +69,7 @@ class Codex(unittest.TestCase):
     def test_no_reading_yet(self):
         self.transcript("sessions/2027/01/02", [{"type": "event_msg", "payload": {"type": "token_count", "info": None}}])
         self.assertEqual(self.check(), "UNKNOWN context size: no transcript found for this session")
+        self.assertTrue(self.check("--next-ticket").startswith("UNKNOWN"))
 
 
 class Claude(unittest.TestCase):
@@ -85,7 +92,13 @@ class Claude(unittest.TestCase):
         self.assertEqual(self.check(CLAUDE_CODE_SESSION_ID="session-1"), "HANDOFF context 301k of 300k limit")
 
     def test_tag(self):
-        self.assertEqual(self.check("wfm-my-map-012-1798842210", "--limit", "400000"), "OK context 301k of 400k limit")
+        tag = "wfm-my-map-012-1798842210"
+        self.assertEqual(self.check(tag, "--limit", "400000"), "OK context 301k of 400k limit")
+
+    def test_next_ticket_on_a_tagged_thread(self):
+        args = ("wfm-my-map-012-1798842210", "--next-ticket", "--limit")
+        self.assertEqual(self.check(*args, "400000"), "FRESH context 301k of 400k limit")
+        self.assertEqual(self.check(*args, "410000"), "OK context 301k of 410k limit")
 
 
 if __name__ == "__main__":

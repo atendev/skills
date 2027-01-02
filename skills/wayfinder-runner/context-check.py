@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print a thread's current context size and whether it passed the handoff limit.
 
-Usage: context-check.py [MARKER] [--limit 300000]
+Usage: context-check.py [MARKER] [--limit 300000] [--next-ticket]
 
 With no MARKER the script reads this session's own transcript, found by
 CLAUDE_CODE_SESSION_ID. A subagent shares its parent's session ID, so it echoes a tag
@@ -10,7 +10,8 @@ under ~/.claude/projects whose Bash call printed it.
 In Codex every subagent has its own CODEX_THREAD_ID, so the script reads that chat and
 ignores MARKER. There the limit is at most 80% of the model's window, because Codex
 compacts a chat that gets close to it.
-Output is one line starting with OK, HANDOFF or UNKNOWN.
+At a ticket boundary --next-ticket reserves a full 100k Wayfinder ticket.
+FRESH means the work is finished and a new ticket needs its own context.
 """
 import argparse
 import glob
@@ -97,6 +98,7 @@ def codex_context(thread):
 ap = argparse.ArgumentParser()
 ap.add_argument("marker", nargs="?")
 ap.add_argument("--limit", type=int, default=300000)
+ap.add_argument("--next-ticket", action="store_true")
 a = ap.parse_args()
 codex_thread = os.environ.get("CODEX_THREAD_ID")
 limit = a.limit
@@ -108,7 +110,10 @@ else:
     path = tagged(a.marker) if a.marker else own_session()
     ctx = last_context(path) if path else 0
 if ctx:
-    state = "HANDOFF" if ctx >= limit else "OK"
+    if a.next_ticket:
+        state = "FRESH" if ctx + 100_000 >= limit else "OK"
+    else:
+        state = "HANDOFF" if ctx >= limit else "OK"
     print(f"{state} context {ctx // 1000}k of {limit // 1000}k limit")
 else:
     what = f"echoed {a.marker} in the last 12 hours" if a.marker and not codex_thread else "found for this session"

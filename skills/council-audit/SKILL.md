@@ -1,6 +1,6 @@
 ---
 name: council-audit
-description: Claude, Gemini and GPT each judge finished work, which passes only when they agree. Use it as wayfinder-runner's audit, or when the user asks for a council. For large or risky changes, offer it first.
+description: "Use for high-risk work under the review rules or an explicit council request. Claude, Gemini and GPT judge the work independently."
 ---
 
 One audit gate on finished work. Three seats, one per company, judge it separately.

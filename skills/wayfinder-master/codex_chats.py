@@ -1,8 +1,10 @@
 """Find Codex chats and the wayfinder tag each one ran."""
+
 import glob
 import json
 import os
 import re
+from collections.abc import Iterator
 
 CODEX = os.path.expanduser("~/.codex")
 # Codex runs commands from a script, so the quotes and the backslash can arrive escaped.
@@ -12,14 +14,14 @@ BRIEFING = re.compile(r"(?:delegate_task|spawn_agent|t3_thread_send|t3_thread_la
 
 def chats():
     """Each Codex chat's files, newest first: resuming a chat starts a new file, and T3 archives a delegated chat when its task ends."""
-    found = {}
+    found: dict[str, list[str]] = {}
     for folder in ("sessions", "archived_sessions"):
         for p in glob.glob(os.path.join(CODEX, folder, "**", "rollout-*.jsonl"), recursive=True):
             found.setdefault(os.path.basename(p)[28:64], []).append(p)
     return [sorted(paths, key=os.path.getmtime, reverse=True) for paths in found.values()]
 
 
-def rows(path):
+def rows(path) -> Iterator[dict]:
     with open(path, errors="replace") as f:
         for line in f:
             try:

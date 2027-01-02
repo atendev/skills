@@ -1,7 +1,12 @@
 #!/usr/bin/env sh
-# Sets up .plan/ in the current project and installs the hooks that publish it.
+# Sets up .plan/ in the current project locally. Pass --publish to install publishing hooks.
 # Safe to run again. It updates an outdated .plan/README.md and nothing else in .plan/.
 set -eu
+
+case ${1:-} in
+  ""|--publish) ;;
+  *) echo "usage: plan-init.sh [--publish]" >&2; exit 2 ;;
+esac
 
 SKILL="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -15,13 +20,18 @@ if [ ! -e "$RULES" ]; then
   echo "wrote   $RULES"
 elif grep -qF -- "$MARKER" "$RULES"; then
   :
-elif [ "$(head -n 1 "$RULES")" = "# Plan layout" ]; then
-  cp "$SKILL/plan-template/README.md" "$RULES"
-  echo "updated $RULES"
 else
-  echo "kept    $RULES (not from the template; compare it with $SKILL/plan-template/README.md)"
+  # Only replace unmodified copies of the v2 and v3 templates.
+  case "$(cksum < "$RULES")" in
+    "2697024598 2670"|"3811017156 2040"|"2076539169 2664"|"2543207471 2703")
+      cp "$SKILL/plan-template/README.md" "$RULES"
+      echo "updated $RULES"
+      ;;
+    *) echo "kept    $RULES (custom rules; compare it with $SKILL/plan-template/README.md)" ;;
+  esac
 fi
 
+[ "${1:-}" = --publish ] || exit 0
 git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 case "$SKILL" in
