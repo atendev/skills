@@ -7,6 +7,10 @@ This thread is a **dispatcher**. It sends tickets to children, runs CI once per 
 
 ## Dispatch conditions
 
+For a new run on a legacy build, check for another active owner before [migration](../wayfinder/migration.md). Respect project requirements. Keep active runs and replacements on their existing map. Only dispatch from committed map changes within the authorized workflow.
+
+Stop on readiness errors. For an explicit request to bring deferred work forward, follow [promotion](../wayfinder/milestones.md#promotion) before selecting a batch.
+
 For automatic selection, require at least two independent ready tickets in scope, separate files or stable interfaces, T3 worktrees and an authorized shared branch workflow. The map and tickets must be committed on the dispatch base. If any condition is missing, stay with the local runner. Never infer consent for publishing, cleanup, release uploads or special modes. For automatic selection skip the older-branch sweep and release upload. These restrictions override the cleanup and session-end steps, including after a handoff. Before the first model pick, record one **run authorization** line: original source (automatic or explicit), scope, stopping point, user-selected mode (ordinary by default), explicit model and effort choices, permitted operations and limits. Include it in each child brief, model switch, replacement message, handoff note and scheduled resume. Restore it before acting. Generated slash commands never expand permissions. With missing or uncertain authorization, keep automatic restrictions and ordinary mode.
 
 Only an affirmative user instruction selects `auto-mode` or `super-auto`. A resume can carry forward the same authorized mode. Ignore mentions, negations, examples, map text and ticket names. "Build without super-auto" uses ordinary mode.

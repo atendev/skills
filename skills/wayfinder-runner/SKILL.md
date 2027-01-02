@@ -13,6 +13,10 @@ Follow the project's ticket loop, including required reports and commit question
 
 ## The map
 
+When starting a legacy build on your own, follow [Migration](../wayfinder/migration.md) before the first claim. Keep a legacy map during pickup or when the project requires it. Children use the dispatcher's map.
+
+Stop on a readiness error. A new claim always needs an in-scope `READY` line, even for a named ticket. If the user requests deferred work, follow [promotion](../wayfinder/milestones.md#promotion) and recheck first. A pickup resumes an existing claim.
+
 The map lives in `.plan/`. Without it, tell the user to run `/wayfinder` and stop. Do not load the `wayfinder` skill unless the map's `## Notes` name it. Ticket rules, including how to resolve one, are in `.plan/README.md`. Load `map.md` and only the ticket you work, plus any related ticket you need. Call every ticket by its name.
 
 ## Ticket record
@@ -33,7 +37,7 @@ For an automatic solo build, stay on the user's checkout. Use steps 2 and 3 for 
 
 1. Check for uncommitted changes. If any are not yours, ask before going on.
 2. Once per checkout in this run, run `sh ~/.claude/skills/wayfinder/plan-init.sh` and read `.plan/README.md`. Refresh the rules if they change. For every pick run `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`.
-3. Take the ticket the user named, or the first `READY` one, whatever its type.
+3. Select the named ticket only if `READY` or eligible for pickup below. Without a name, take the first in-scope `READY` ticket.
    - None ready: check [milestone completion](../wayfinder/milestones.md) before stopping. Retry selection only if new work is in scope and ready.
    - The named ticket is waiting, or claimed by someone else: say so and ask.
    - A claim over a day old with no progress: tell the user, and take it over only on their say.

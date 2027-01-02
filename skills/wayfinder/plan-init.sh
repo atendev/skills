@@ -21,9 +21,9 @@ if [ ! -e "$RULES" ]; then
 elif grep -qF -- "$MARKER" "$RULES"; then
   :
 else
-  # Only replace unmodified copies of the v2 and v3 templates.
+  # Only replace unmodified copies of the v2 through v4 templates.
   case "$(cksum < "$RULES")" in
-    "2697024598 2670"|"3811017156 2040"|"2076539169 2664"|"2543207471 2703")
+    "2697024598 2670"|"3811017156 2040"|"2076539169 2664"|"2543207471 2703"|"2544419562 3089")
       cp "$SKILL/plan-template/README.md" "$RULES"
       echo "updated $RULES"
       ;;

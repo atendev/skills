@@ -1,6 +1,6 @@
 ---
 name: wayfinder
-description: "Create or resume one map for a requested build when decisions or dependencies must survive across sessions. Also use for an explicit Wayfinder map or saved milestone plan."
+description: "Create, resume or migrate a Wayfinder map. Use for a requested map, saved milestone plan or build whose decisions or dependencies span sessions."
 ---
 
 # Wayfinder
@@ -9,7 +9,7 @@ description: "Create or resume one map for a requested build when decisions or d
 
 - For advice, estimates or a plan in chat, answer read-only. Create a planning artifact only when requested. A request for a map alone authorizes planning, not implementation.
 - Build directly if one session is enough. Reconsider when a dependency spans sessions or several pieces need a shared record. A long checklist, a large diff or an unfamiliar library alone is no reason to map.
-- Check for an existing map of this outcome first. Read its destination and notes. Resume it rather than duplicating it. Respect an explicit request to skip Wayfinder.
+- Check for an existing map of this outcome first. Read its destination and notes. For an older map or a migration request, follow [Existing maps](#existing-maps) before setup. Respect an explicit request to skip Wayfinder.
 - For a new build, tell the user the first useful result and why a map helps, then start. Ask only about choices that materially change that result or require permission.
 
 ## Set up
@@ -85,10 +85,10 @@ Set `blocked_by` to the prerequisite ticket numbers. Record only relevant findin
 ## Execution
 
 1. Carry the user's exact scope, order and stopping point. A request to build the destination includes its milestones. A request for one ticket or milestone ends there. A map name alone resumes one ready ticket. Never infer `auto-mode` or `super-auto`.
-2. Run `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`. Only take in-scope `READY` tickets. A claim, handoff or missing prerequisite needs resolution first. If no tickets are ready, check [milestone completion](milestones.md).
+2. Run `python3 -I ~/.claude/skills/wayfinder/ready.py .plan/maps/<slug>`. Stop on error. Only take in-scope `READY` tickets. For an explicit request to bring later work forward, follow [promotion](milestones.md#promotion). A claim, handoff or missing prerequisite needs resolution first. If no tickets are ready, check [milestone completion](milestones.md).
 3. Use `wayfinder-runner` in this thread by default. Pass the map, current ticket and original scope before claiming. For automatic selection use its local execution path. Use `wayfinder-master` only for independent ready work that benefits from parallel execution and meets its dispatch conditions, or when explicitly requested. Keep tightly coupled work together.
 4. At each boundary follow [Continuing a map](continuation.md). The map owner checks [milestone completion](milestones.md) before deciding the run is finished.
 
 ## Existing maps
 
-Maps without milestone sections retain their original destination, ticket order, notes and completion rules. Keep existing decision and build maps linked. Honor a pending "Create the build map" ticket and its approval step as described in the project README. Never convert or replan an active map unless requested.
+When resuming a legacy build for implementation or asked to migrate, use [Migration](migration.md) once, before claiming work. A migration request alone ends after verification. For advice, read only. Leave finished maps, decision maps and their links intact. Honor a pending "Create the build map" ticket and its approval step. Keep the existing workflow if the user or project requires it.

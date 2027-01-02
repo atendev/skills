@@ -11,7 +11,8 @@ branch, so a claim or answer committed there counts. One line per open ticket, i
   WAITING | 005 | task | Title | path | on 003, 004
   GIVEN UP | 006 | task | Title | path
 
-With no open tickets on a milestone map, report PLAN, INTEGRATE or VERIFY
+Migrated maps count deferred tickets separately and never offer them for dispatch.
+With no current open tickets on a milestone map, report PLAN, INTEGRATE or VERIFY
 before the counts. Only the map owner can confirm the demonstration passed.
 """
 
@@ -73,6 +74,45 @@ def first(copies, key):
     return next(((b, c) for b, c in copies if c[key]), None)
 
 
+def deferred_tickets(document, tickets):
+    later = document.partition("\n## Later milestones\n")[2].partition("\n## ")[0]
+    lines = re.findall(r"^Deferred tickets:(.*)$", document, re.MULTILINE)
+    if not lines:
+        return set()
+    if (
+        len(lines) != 1
+        or not re.search(r"^Deferred tickets:", later, re.MULTILINE)
+        or "## Result" in document.splitlines()
+    ):
+        sys.exit("Use one Deferred tickets: line under Later milestones, before the final result")
+
+    deferred = set()
+    for item in lines[0].split(","):
+        match = re.fullmatch(r"([0-9]+)(?:-([0-9]+))?", item.strip())
+        if not match:
+            sys.exit(f"Invalid deferred ticket number or range: {item}")
+        start = int(match[1])
+        end = int(match[2] or match[1])
+        if end < start or end - start >= len(tickets):
+            sys.exit(f"Invalid deferred range: {item}")
+        for number in range(start, end + 1):
+            t = tickets.get(number)
+            if not t or t["answered"] or t["ruled_out"] or t["claim"] or t["handoff"] or t["given_up_here"]:
+                sys.exit(f"Only open, unclaimed tickets without prior work can be deferred: {number:03d}")
+            deferred.add(number)
+
+    current = document.partition("\n## Current milestone\n")[2].partition("\n## ")[0]
+    for number, t in tickets.items():
+        if number in deferred:
+            if f"](./tickets/{Path(t['path']).name})" in current:
+                sys.exit(f"Current milestone links deferred ticket {number:03d}")
+        elif not (t["answered"] or t["ruled_out"]):
+            for dependency in t["blocked_by"]:
+                if dependency in deferred:
+                    sys.exit(f"Current ticket {number:03d} needs deferred ticket {dependency:03d}")
+    return deferred
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -110,8 +150,11 @@ def main():
             "handoff": first(copies, "handoff"),
         }
 
+    deferred = deferred_tickets(document, tickets) if milestones else set()
     counts = {"resolved": 0, "ruled out": 0, "open": 0}
     for number, t in tickets.items():
+        if number in deferred:
+            continue
         if t["ruled_out"]:
             counts["ruled out"] += 1
             continue
@@ -159,6 +202,8 @@ def main():
                 print("VERIFY | Demonstrate the current milestone on this checkout")
             else:
                 print("PLAN | Choose the next milestone within the requested scope")
+    if deferred:
+        counts["deferred"] = len(deferred)
     print(", ".join(f"{v} {k}" for k, v in counts.items()))
 
 

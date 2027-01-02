@@ -62,6 +62,67 @@ class Milestones(unittest.TestCase):
         self.assertTrue(output.startswith("CLAIMED | 001"))
         self.assertNotIn("VERIFY", output)
 
+    def test_deferred_tickets_wait_for_promotion(self):
+        later = self.map / "tickets/002-open.md"
+        later.write_text(TICKET.replace("Save", "Open"))
+        self.index.write_text(MAP + "## Later milestones\nDeferred tickets: 002\n")
+        self.assertEqual(self.ready().splitlines()[-1], "0 resolved, 0 ruled out, 1 open, 1 deferred")
+        self.assertNotIn("READY | 002", self.ready())
+        self.ticket.write_text(TICKET + "## Answer\nSaved.\n")
+        self.assertTrue(self.ready().startswith("VERIFY |"))
+        self.index.write_text(
+            "# Deck editor\n## Completed milestones\nSaved.\n## Later milestones\nDeferred tickets: 002\n"
+        )
+        self.assertTrue(self.ready().startswith("PLAN |"))
+        self.index.write_text(MAP.replace("001-save", "002-open"))
+        self.assertTrue(self.ready().startswith("READY | 002"))
+        self.assertEqual(later.read_text(), TICKET.replace("Save", "Open"))
+
+    def test_migration_keeps_claims_and_dependencies_visible(self):
+        second = self.map / "tickets/002-open.md"
+        second.write_text(TICKET)
+        (self.map / "tickets/003-search.md").write_text(TICKET)
+        self.index.write_text(MAP + "## Later milestones\nDeferred tickets: 002-003\n")
+        self.assertIn("2 deferred", self.ready())
+        self.ticket.write_text(TICKET.replace("[]", "[2]"))
+        self.assert_ready_error("needs deferred ticket 002")
+        self.ticket.write_text(TICKET)
+        second.write_text(TICKET.replace("type: task", "type: task\nclaimed_by: worker"))
+        self.assert_ready_error("unclaimed")
+        second.write_text(TICKET + "## Handoff\nResume this branch.\n")
+        self.assert_ready_error("prior work")
+
+    def test_promoting_a_ticket_does_not_bypass_its_blocker(self):
+        later = self.map / "tickets/002-open.md"
+        later.write_text(TICKET.replace("[]", "[1]"))
+        self.index.write_text(MAP + "## Later milestones\nDeferred tickets: 002\n")
+        self.assertNotIn("READY | 002", self.ready())
+        self.index.write_text(MAP)
+        self.assertIn("WAITING | 002", self.ready())
+        self.ticket.write_text(TICKET + "## Answer\nSaved.\n")
+        self.assertIn("READY | 002", self.ready())
+
+    def test_bad_backlog_never_advances(self):
+        self.ticket.write_text(TICKET + "## Answer\nSaved.\n")
+        for numbers in ["003-002", "002", "001", "all", ""]:
+            with self.subTest(numbers=numbers):
+                self.index.write_text(MAP + f"## Later milestones\nDeferred tickets: {numbers}\n")
+                self.assert_ready_error("defer")
+        self.index.write_text(MAP + "## Later milestones\nDeferred tickets: 001\n## Result\nFinished.\n")
+        self.assert_ready_error("final result")
+
+    def assert_ready_error(self, reason):
+        result = subprocess.run(
+            [sys.executable, "-I", SKILL / "ready.py", self.map],
+            capture_output=True,
+            text=True,
+            cwd=self.root,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(reason, result.stderr)
+        self.assertEqual(result.stdout, "")
+
     def test_ticket_answer_unlocks_dependent_work(self):
         dependent = self.map / "tickets/002-open.md"
         dependent.write_text(TICKET.replace("[]", "[1]").replace("Save a deck", "Open a deck"))

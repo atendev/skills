@@ -1,6 +1,6 @@
 # Plan layout
 
-<!-- wayfinder-rules: 4 -->
+<!-- wayfinder-rules: 5 -->
 
 This folder holds Wayfinder maps for the project. Keep one map per outcome. Local work stays in the project until committed.
 
@@ -20,7 +20,7 @@ This folder holds Wayfinder maps for the project. Keep one map per outcome. Loca
 - Finish one ticket at a time. Related tickets can share a thread. Keep claims, checks and answers separate.
 - Ticket numbers are per map and are never reused. A new map starts at 001. A new ticket takes the map's highest number plus one.
 - Status is derived, never stored. A ticket with a non-empty `## Answer` is resolved. One with a non-empty `## Ruled out` is out of scope. One with `claimed_by` set is claimed. Otherwise it is open.
-- A ticket is ready when it is open and every ticket in `blocked_by` is resolved or ruled out.
+- A ticket is ready when it is open, outside the deferred list and every ticket in `blocked_by` is resolved or ruled out.
 - Frontmatter keys: `type` (grilling, prototype, design, research, task), `blocked_by`, `assets`, `claimed_by`, `claimed_at`.
 - Claim a ticket before working on it: set `claimed_by` and `claimed_at` (UTC, `2026-01-31T12:00:00Z`) and commit for shared work. A claim over a day old with no progress goes to the user, who says whether to take it over.
 - Never delete a ticket. Update it or rule it out.
@@ -35,7 +35,7 @@ This folder holds Wayfinder maps for the project. Keep one map per outcome. Loca
 
 ## Milestones
 
-Mix decisions and implementation on the same map. All open tickets serve Current milestone. When they close, demonstrate the outcome on the combined work. Record proof in Completed milestones before expanding the next authorized milestone. Empty ticket lists alone never prove completion.
+Mix decisions and implementation on the same map. Open tickets serve Current milestone. On migrated maps, existing later work can wait under Later milestones on one line such as `Deferred tickets: 020-034, 037`. Keep those ticket files. Remove numbers from that line when promoting them. Demonstrate each milestone on the combined work and record proof in Completed milestones. Finish only when no deferred tickets remain.
 
 ## Existing decision and build maps
 
