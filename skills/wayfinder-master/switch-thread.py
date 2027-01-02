@@ -27,7 +27,15 @@ ap.add_argument("--message", help="set for the detached copy")
 a = ap.parse_args()
 
 if a.message is None:
-    subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), *sys.argv[1:], "--message", sys.stdin.read()],
+    # On Linux, T3 runs each agent in a systemd scope and stops it when the provider changes.
+    # A new session does not leave the scope, so the copy would die before it sends the message.
+    try:
+        with open("/proc/self/cgroup") as f:
+            in_t3_scope = "/t3code-" in f.read()
+    except FileNotFoundError:
+        in_t3_scope = False
+    own_scope = ["systemd-run", "--user", "--scope", "--quiet", "--collect"] if in_t3_scope else []
+    subprocess.Popen([*own_scope, sys.executable, "-I", os.path.abspath(__file__), *sys.argv[1:], "--message", sys.stdin.read()],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     print(f"This thread moves to {a.target['model']} when this turn ends. End it now.")
     sys.exit()
