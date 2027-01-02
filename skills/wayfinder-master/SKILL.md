@@ -65,15 +65,17 @@ Pick again each time a child starts, restarts or changes plan, because usage mov
 
 ### Switching this thread
 
-Commit the map edits. Call `t3_thread_configure` without a `threadId`, then `t3_thread_send` this thread the message below, and end your turn. The thread keeps its history and its children's reports.
+T3 changes a thread's provider only between turns, so a script does it once this turn has ended. Commit the map edits, get this thread's id from `t3_thread_configure` with no arguments, run the script as your last step, and end your turn:
 
 ```
+python3 -I ~/.claude/skills/wayfinder-master/switch-thread.py <thread id> '<target>' <<'EOF'
 /wayfinder-master <this run's arguments>
 
-If the skill does not load, read ~/.claude/skills/wayfinder-master/SKILL.md and follow it. You are the same master in the same thread, now on <model>. Skip your own model pick. <In Claude Code, codex.md no longer applies. | In Codex, read codex.md as the skill says.> <Start the run. | Run the `printf` line for <slug>-master-<run> again, then go on from <next step>.>
+This thread sent itself this message. If the skill does not load, read ~/.claude/skills/wayfinder-master/SKILL.md and follow it. You are the same master in the same thread, now on <model>, so skip your own model pick. <In Claude Code, codex.md no longer applies. | In Codex, read codex.md as the skill says.> <Start the run. | Run the `printf` line for <slug>-master-<run> again, then go on from <next step>.>
+EOF
 ```
 
-The move starts a new transcript, so the tag has to run again there.
+The thread keeps its history and its children's reports. The move starts a new transcript, so the tag has to run again there. If a message says the thread could not move, go on with the model you have, or go to [Nothing can run](#nothing-can-run) when its plan is `out`.
 
 ## Loop
 
