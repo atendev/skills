@@ -23,7 +23,9 @@ import time
 PROJECTS = os.path.expanduser("~/.claude/projects")
 TAG = re.compile(r"printf 'wfm-%s\\n' '([A-Za-z0-9._-]+)-(master|\d+)-(\d+)'")
 CODEX = os.path.expanduser("~/.codex")
-PRINTED_TAG = re.compile(r"wfm-([A-Za-z0-9._-]+)-(master|\d+)-(\d+)")
+# Codex runs commands from a script, so the quotes and the backslash can arrive escaped.
+CODEX_TAG = re.compile(r"""printf \\*['"]wfm-%s\\+n\\*['"] \\*['"]([A-Za-z0-9._-]+)-(master|\d+)-(\d+)""")
+BRIEFING = re.compile(r"delegate_task|spawn_agent|t3_thread_send|t3_thread_launch|create_threads")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--minutes", type=int, default=15)
@@ -99,16 +101,14 @@ def codex_rows(path):
 
 
 def codex_tag(paths):
-    """The first tag a printf call printed. A brief can quote the command too, so only the output counts."""
+    """The first tag the chat ran. A call that briefs another chat can quote the command, so it does not count."""
     for path in reversed(paths):
-        calls = set()
         for row in codex_rows(path):
-            if row.get("type") == "custom_tool_call" and "wfm-%s" in row["input"]:
-                calls.add(row["call_id"])
-            elif row.get("type") == "custom_tool_call_output" and row["call_id"] in calls:
-                m = PRINTED_TAG.search(json.dumps(row["output"]))
-                if m:
-                    return m.groups()
+            if row.get("type") != "custom_tool_call" or BRIEFING.search(row["input"]):
+                continue
+            m = CODEX_TAG.search(row["input"])
+            if m:
+                return m.groups()
     return None
 
 

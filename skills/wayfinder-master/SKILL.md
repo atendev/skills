@@ -55,7 +55,7 @@ Super-auto mode is on when the user's message that starts this skill includes `s
 
    Then run `ask_jev_model_audit` with `current_model` set to this thread's model ID and `task_prompt` set to only the ticket body and its `type:`. Jev can raise a sonnet default to `claude-opus-5-6`, but only when it returns opus with a `task_scope` of `complex_architecture` and a `model_confidence` of 70% or more. Effort stays at the default and never goes above high. Keep Fable for [Escalation](#escalation) resumes. The audit's `model_match` and `recommended_skills` play no part in routing. If Jev returns an error, keep the default.
 
-   **GPT children.** When the message that starts this run puts a kind of ticket on a GPT model, as in `build tickets on gpt-6.2-sol`, that model at high effort replaces the sonnet default for it. A build ticket is a `task` whose result is code. Spawn it with `target.providerInstanceId: "codex"` and the effort in `target.options.reasoningEffort`. First run the [Usage check](#usage-check) with `--provider codex` added at its end: on `WRAPUP` or `STOP`, this ticket keeps the Claude default.
+   **GPT children.** When the message that starts this run puts a kind of ticket on a GPT model, as in `build tickets on gpt-6.2-sol`, that model at high effort replaces the sonnet default for it. A build ticket is a `task` whose result is code. The user's choice stands, so skip the Jev audit for that ticket. Spawn it with `target.providerInstanceId: "codex"` and the effort in `target.options.reasoningEffort`.
 
    Record the pick and the reason (default, GPT by request, or Jev raise with its confidence) for the final report.
 3. **Claim and spawn.** Claim every ticket in the batch on the master branch in one commit. Then call `delegate_task` once per ticket with `isolation: "worktree"`, `mode: "async"`, `role` set to `implementation`, `research` or `design` (grilling), `target.model` and `target.options.effort` from step 2, a title of the ticket's name, and the brief from [Child brief](#child-brief). Keep each ticket's `taskId` and `childThreadId`.
@@ -63,11 +63,11 @@ Super-auto mode is on when the user's message that starts this skill includes `s
 5. **Answer each report** as it arrives. Each one starts with a status word:
    - `DONE`: mark the ticket done and wait for the rest of the batch.
    - `STOPPED`: run [Escalation](#escalation).
-   - `HANDOFF`: with a `Limit: codex` line, only the GPT plan has run out, so run [Handoff](#handoff) now with the type's Claude default as the model. With any other `Limit:` line, go to [Usage limit](#usage-limit). Otherwise run [Handoff](#handoff).
+   - `HANDOFF`: with a `Limit: codex` line, [move the child to Claude](#moving-a-gpt-child-to-claude). With any other `Limit:` line, go to [Usage limit](#usage-limit). Otherwise run [Handoff](#handoff).
    - `WAITING`: tell the user what it needs and link its thread. The ticket stays claimed and open. When that child later returns `DONE`, merge it with the next batch, or on its own if there is none.
    - `QUESTIONS`: put the child's questions, options and recommendations into one `AskUserQuestion`, then send the answers to the child with `t3_thread_send`.
    - `REVIEWING`: the child is waiting on its council and wakes itself. Leave it. If its council tasks have ended and it has no active run, treat it as **No status word**.
-   - **No status word**: if its last message or failed run reports a usage limit, it may have written no handoff, so do not replace or remind it: go to [Usage limit](#usage-limit). Otherwise, a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). After two reminders, treat it as `STOPPED`. Otherwise, if no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF, WAITING, QUESTIONS or REVIEWING." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run or is `REVIEWING`.
+   - **No status word**: if its last message or failed run reports a usage limit, it may have written no handoff, so do not replace or remind it: [move a GPT child to Claude](#moving-a-gpt-child-to-claude), and for any other child go to [Usage limit](#usage-limit). Otherwise, a child whose turn ended with no status word is idle, not working. Read its thread status with `t3_thread_read` (limit 3). After two reminders, treat it as `STOPPED`. Otherwise, if no run is active, send it this with `t3_thread_send`: "Your turn ended without a status word. Continue now and return DONE, STOPPED, HANDOFF, WAITING, QUESTIONS or REVIEWING." Say so in your next message. Never tell the user "still waiting" about a child with no active run. Before any "waiting" message, check that every child that hasn't reported has a running run or is `REVIEWING`.
 6. **Merge the batch** when every ticket in it is `DONE`, given up, or `WAITING`. Run [Batch merge](#batch-merge).
 7. **Repeat** from step 1 until the frontier is empty or the user ends the run. Then run [Batch merge](#batch-merge) for any `DONE` child not yet merged, run [Session end](#session-end) and write the final report.
 
@@ -82,6 +82,8 @@ Run this before every batch, [Escalation](#escalation) resume and [Handoff](#han
 - `OK`: go on.
 - `WRAPUP` (93%) or `STOP` (97%): go to [Usage limit](#usage-limit).
 - `UNKNOWN`: start or resume at most one child, and tell the user the check failed.
+
+Before a GPT child, run it a second time with `--provider codex` added at the end. On `WRAPUP` or `STOP` there, only the GPT plan has run out: give that ticket the Claude default for its type, model and effort, and go on.
 
 ## Usage limit
 
@@ -166,17 +168,24 @@ When the frontier is empty or the user ends the run, and the master branch holds
 
 A stopped ticket keeps its thread. The thread's worktree, branch and history hold everything the child learned. A fresh child has to pay to learn it again. Restarted children have cost a third of a run's spend.
 
-1. **First `STOPPED`: resume.** Move the thread up one step with `t3_thread_configure` (`threadId` set to the child's `childThreadId`). A sonnet or GPT child goes to `claude-opus-5-6` at medium effort, on `instanceId` `claudeAgent`. An opus child stays on its model at xhigh effort. Use `claude-fable-5-2` only when the user asks for it. If the tool has no effort option, change the model only. Then send it the open problems with `t3_thread_send`. The resume is the ticket's second attempt and gets five audit rounds of its own.
+1. **First `STOPPED`: resume.** Move the thread up one step with `t3_thread_configure` (`threadId` set to the child's `childThreadId`). A sonnet child goes to `claude-opus-5-6` at medium effort. So does a GPT child, as [Moving a GPT child to Claude](#moving-a-gpt-child-to-claude) describes. An opus child stays on its model at xhigh effort. Use `claude-fable-5-2` only when the user asks for it. If the tool has no effort option, change the model only. Then send it the open problems with `t3_thread_send`. The resume is the ticket's second attempt and gets five audit rounds of its own.
 2. **Second `STOPPED`: give it up.** Tell the child to commit its work as a draft. On the master branch, unclaim the ticket and add `Last child thread: <childThreadId> | branch <branch>` as the ticket file's last line, in one commit. List the ticket in the batch summary.
 3. **Picking it up later.** A later batch takes a ticket with that line only when the user asks. Claim it, then send that thread this message with `t3_thread_send`: "Merge `wayfinder/<slug>-master` into your branch, then continue with these open problems: <problems>." That resume is one attempt with five rounds. If it stops, give the ticket up again as in step 2. If the old thread cannot be found, start a new child from the saved branch.
 
 If the user asks you to keep retrying a stopped ticket, each request buys one resume of its thread, as in step 3.
 
+## Moving a GPT child to Claude
+
+A GPT child that stopped, or that ran out of GPT usage with or without a status word, goes on in its own thread on Claude. Its worktree can hold uncommitted work, so start no replacement.
+
+1. Set its thread with `t3_thread_configure` to `instanceId` `claudeAgent`. A stopped child gets the model and effort from [Escalation](#escalation). One that ran out of usage gets the Claude default for its ticket type, and that move does not count as an attempt.
+2. Send it this with `t3_thread_send`: "You now run in Claude Code, so codex.md no longer applies. First run `printf 'wfm-%s\n' '<slug>-<ticket number>-<run>'` once. Then read your ticket and your branch's diff, uncommitted work included, and <fix these open problems: <problems> | continue your ticket>. Return a status word." The move starts a new transcript, and without that tag the context check and the slot count cannot see the child.
+
 ## Handoff
 
 A `HANDOFF` without a `Limit:` line means the child passed 300k tokens of context, committed its work, and wrote a `## Handoff` section into the ticket on its branch. A fresh thread that starts from that section costs less per turn than the old one. Handle it without asking the user:
 
-1. Call `delegate_task` with the old child's model, effort, role and `isolation: "worktree"`, a title of `<ticket name> (handoff <n>)`, and the [Child brief](#child-brief) with this line added at its end: "Pick up the `## Handoff` section in the ticket on branch `<branch>` at `<sha>`. Create a new branch from it, because the old worktree still holds that branch."
+1. Call `delegate_task` with the old child's provider, model, effort, role and `isolation: "worktree"`, a title of `<ticket name> (handoff <n>)`, and the [Child brief](#child-brief) with this line added at its end: "Pick up the `## Handoff` section in the ticket on branch `<branch>` at `<sha>`. Create a new branch from it, because the old worktree still holds that branch."
 2. Replace the ticket's `taskId` and `childThreadId` with the new ones. From now on, Escalation acts on the new thread.
 3. A handoff does not count as an attempt. The audit round count carries over in the `## Handoff` section. A ticket's fourth handoff means it is too big for one ticket. Give it up as in Escalation step 2 and mark it "needs a split" in the batch summary.
 

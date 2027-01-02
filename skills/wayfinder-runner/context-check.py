@@ -90,7 +90,7 @@ def codex_context(thread):
                 continue
             if payload.get("type") == "token_count" and payload["info"]:
                 ctx = payload["info"]["last_token_usage"]["input_tokens"]
-                window = payload["info"]["model_context_window"]
+                window = payload["info"]["model_context_window"] or window
     return ctx, window
 
 
@@ -102,7 +102,8 @@ codex_thread = os.environ.get("CODEX_THREAD_ID")
 limit = a.limit
 if codex_thread:
     ctx, window = codex_context(codex_thread)
-    limit = min(limit, window * 4 // 5)
+    if window:
+        limit = min(limit, window * 4 // 5)
 else:
     path = tagged(a.marker) if a.marker else own_session()
     ctx = last_context(path) if path else 0

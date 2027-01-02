@@ -56,6 +56,11 @@ class Codex(unittest.TestCase):
         self.transcript(1, [STARTED, *tagged("012")])
         self.assertEqual(self.runs("--run", RUN), [f"my-map run {RUN}: 1 active child thread(s) 012", "slots free: 2 of 3"])
 
+    def test_a_child_that_hides_the_command_output_holds_a_slot(self):
+        command = f"printf 'wfm-%s\\n' 'my-map-012-{RUN}'"
+        self.transcript(1, [STARTED, *call(command, "")])
+        self.assertEqual(self.free(), "slots free: 2 of 3")
+
     def test_a_finished_child_frees_its_slot(self):
         self.transcript(1, [STARTED, *tagged("012"), ended("DONE | the ticket")], folder="archived_sessions")
         self.transcript(2, [STARTED, *tagged("013"), ABORTED])
@@ -76,9 +81,35 @@ class Codex(unittest.TestCase):
         self.assertEqual(self.free(), "slots free: 2 of 3")
 
     def test_a_brief_that_quotes_the_command_is_not_a_child(self):
-        brief = f"Before anything else, run `printf 'wfm-%s\\n' 'my-map-012-{RUN}'` once."
-        self.transcript(1, [STARTED, *tagged("master"), *call(brief, "task started", "call_2")])
+        brief = {"task": f"Before anything else, run `printf 'wfm-%s\\n' 'my-map-012-{RUN}'` once."}
+        spawn = {"type": "custom_tool_call", "call_id": "call_1", "name": "exec",
+                 "input": f"text(await tools.exec_command({{cmd:'git status'}})); text(await tools.mcp__t3_code__delegate_task({json.dumps(brief)}))"}
+        self.transcript(1, [STARTED, {"type": "response_item", "payload": spawn}])
+        self.assertEqual(self.runs("--run", RUN), ["slots free: 3 of 3"])
+
+    def test_a_master_is_listed_for_its_map(self):
+        self.transcript(1, [STARTED, *tagged("master")])
         self.assertEqual(self.runs("--slug", "my-map"), [f"my-map run {RUN}: master, 0 active child thread(s) ", f"same map: {RUN}"])
+
+
+class Claude(unittest.TestCase):
+    def free(self, last):
+        rows = [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash", "input": {"command": f"printf 'wfm-%s\\n' 'my-map-012-{RUN}'"}}]}}, last]
+        with tempfile.TemporaryDirectory() as home:
+            path = Path(home) / ".claude" / "projects" / "demo" / "session-1.jsonl"
+            path.parent.mkdir(parents=True)
+            path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            return subprocess.run([sys.executable, "-I", str(SCRIPT), "--run", RUN], env={"HOME": home},
+                                  capture_output=True, text=True, check=True).stdout.splitlines()[-1]
+
+    def test_slots(self):
+        def reply(text, stop):
+            return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}], "stop_reason": stop}}
+        self.assertEqual(self.free(reply("Running the tests", "tool_use")), "slots free: 2 of 3")
+        self.assertEqual(self.free(reply("REVIEWING | the ticket", "end_turn")), "slots free: 2 of 3")
+        self.assertEqual(self.free(reply("DONE | the ticket", "end_turn")), "slots free: 3 of 3")
+        self.assertEqual(self.free({"type": "user", "message": {"content": "[Request interrupted by user]"}}), "slots free: 3 of 3")
 
 
 if __name__ == "__main__":

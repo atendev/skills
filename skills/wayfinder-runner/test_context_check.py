@@ -56,9 +56,36 @@ class Codex(unittest.TestCase):
         self.transcript("sessions/2027/01/02", [tokens(40000)], suffix="_01a2d3ae-3c47-7aa1-a6be-05403a05346e")
         self.assertEqual(self.check(), "OK context 40k of 300k limit")
 
+    def test_a_reading_without_a_window_keeps_the_usual_limit(self):
+        self.transcript("sessions/2027/01/02", [tokens(62788, window=None)])
+        self.assertEqual(self.check(), "OK context 62k of 300k limit")
+
     def test_no_reading_yet(self):
         self.transcript("sessions/2027/01/02", [{"type": "event_msg", "payload": {"type": "token_count", "info": None}}])
         self.assertEqual(self.check(), "UNKNOWN context size: no transcript found for this session")
+
+
+class Claude(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        path = self.home / ".claude" / "projects" / "demo" / "session-1.jsonl"
+        path.parent.mkdir(parents=True)
+        path.write_text("".join(json.dumps({"type": "assistant", "message": m}) + "\n" for m in [
+            {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "printf 'wfm-%s\\n' 'my-map-012-1798842210'"}}]},
+            {"content": [], "usage": {"input_tokens": 10, "cache_creation_input_tokens": 990, "cache_read_input_tokens": 300000}},
+        ]))
+
+    def check(self, *args, **env):
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), *args], env={"HOME": str(self.home), **env},
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    def test_own_session(self):
+        self.assertEqual(self.check(CLAUDE_CODE_SESSION_ID="session-1"), "HANDOFF context 301k of 300k limit")
+
+    def test_tag(self):
+        self.assertEqual(self.check("wfm-my-map-012-1798842210", "--limit", "400000"), "OK context 301k of 400k limit")
 
 
 if __name__ == "__main__":

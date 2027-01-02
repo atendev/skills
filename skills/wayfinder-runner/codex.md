@@ -10,7 +10,8 @@ The ticket skills name Claude Code's tools. Use these in their place, and keep e
 | `haiku` subagent | `spawn_agent` on `gpt-6.2-sol`, low effort |
 | ToolSearch | the T3 tool itself: all of them are loaded |
 | `get_usage` | `~/.bun/bin/bun ~/tools/jev-toolbox/usage-probe.ts --json`, which prints the same `council` block |
-| `watch_pull_request`, or a background command with `t3_background_wait` | `gh pr checks <number> --watch` or `gh run watch <id> --exit-status`, polled until it exits, without ending your turn |
+| `watch_pull_request` | the same tool. If it is missing, report the pull request's checks as pending and end your turn. A wayfinder-master's child has no CI step. |
+| a background command with `t3_background_wait` | the same command, such as `gh run watch <id> --exit-status` for a branch with no pull request, polled until it exits, without ending your turn |
 
 - **Launch messages.** Codex does not list these skills. After `/wayfinder-runner <ticket name>` in a message you launch a thread with, add: "If the skill does not load, read ~/.claude/skills/wayfinder-runner/SKILL.md and follow it."
 - **Context checks.** With or without a tag, `context-check.py` reads the chat that runs it, and a subagent counts as its own chat.
@@ -18,7 +19,7 @@ The ticket skills name Claude Code's tools. Use these in their place, and keep e
 
 ## Codex usage limit
 
-No notice warns you about Codex usage. Check it after claiming the ticket, before each audit round and before CI:
+No notice warns you about Codex usage. Check it with every context check, before each audit round, and first thing when you pick up a ticket after a Codex limit:
 
 ```
 ~/.bun/bin/bun ~/tools/jev-toolbox/usage-probe.ts --json | python3 -I ~/.claude/skills/council-audit/scripts/usage-level.py --provider codex
