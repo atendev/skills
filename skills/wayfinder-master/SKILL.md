@@ -65,17 +65,17 @@ Pick again each time a child starts, restarts or changes plan, because usage mov
 
 ### Switching this thread
 
-T3 changes a thread's provider only between turns, so a script does it once this turn has ended. Commit the map edits, get this thread's id from `t3_thread_configure` with no arguments, run the script as your last step, and end your turn:
+T3 changes a thread's provider only between turns, so a script does it once this turn has ended. The new model sees this thread's messages but not its tool output, so mid-run, commit the map edits and run the `handoff` skill first. Get this thread's id from `t3_thread_configure` with no arguments, run the script as your last step, and end your turn:
 
 ```
 python3 -I ~/.claude/skills/wayfinder-master/switch-thread.py <thread id> '<target>' <<'EOF'
 /wayfinder-master <this run's arguments>
 
-This thread sent itself this message. If the skill does not load, read ~/.claude/skills/wayfinder-master/SKILL.md and follow it. You are the same master in the same thread, now on <model>, so skip your own model pick. <In Claude Code, codex.md no longer applies. | In Codex, read codex.md as the skill says.> <Start the run. | Run the `printf` line for <slug>-master-<run> again, then go on from <next step>.>
+This thread sent itself this message. If the skill does not load, read ~/.claude/skills/wayfinder-master/SKILL.md and follow it. You are the same master in the same thread, now on <model>, so skip your own model pick. <In Claude Code, codex.md no longer applies. | In Codex, read codex.md as the skill says.> <Start the run. | Run the `printf` line for <slug>-master-<run> again, then run `session-pickup` from <absolute note path> and go on.>
 EOF
 ```
 
-The thread keeps its history and its children's reports. The move starts a new transcript, so the tag has to run again there. If a message says the thread could not move, go on with the model you have, or go to [Nothing can run](#nothing-can-run) when its plan is `out`.
+Children's reports keep coming to this thread. The move starts a new transcript, so the tag has to run again there. If a message says the thread could not move, go on with the model you have, or go to [Nothing can run](#nothing-can-run) when its plan is `out`.
 
 ## Loop
 

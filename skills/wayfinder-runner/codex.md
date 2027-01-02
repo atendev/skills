@@ -34,4 +34,3 @@ A Claude limit does not stop you until the council: its own check reads Claude u
 
 - **Context.** No notice warns you. Run `context-check.py` before each batch, and start your replacement on `HANDOFF`.
 - **Replacement.** After `/wayfinder-master <arguments>` in its launch message, add: "If the skill does not load, read ~/.claude/skills/wayfinder-master/SKILL.md and follow it."
-- **Switched thread.** When you moved this thread here from Claude Code, the user's own message above still started the run. The message you sent yourself is not a brief from another thread, so **Super-auto deletions** does not apply and the batch cleanup runs in full.
